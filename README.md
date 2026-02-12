@@ -1,6 +1,6 @@
 # FIFO Airplane Boarding Simulation
 
-I wrote this code in 2013 for my senior design project. I was on a team of 4 systems engineers, but as the only person with a computer science minor, I took ownership of the code development.   
+2013 Systems Enginerring Senior Design Project at the University of Pennsylvania. On a team of 4 systems engineers, I was the only person with a computer science minor and took ownership of the code development.   
 I first wrote a model in Matlab and then built a more robust simulation in Java with object-oriented classes.     
 
 This code simulates an airplane boarding process and allowed us to test different boarding methods (or processes).  
