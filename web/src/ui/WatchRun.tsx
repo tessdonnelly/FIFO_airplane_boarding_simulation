@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { NUM_SEATS, type Plane } from "../sim/plane";
 import { createPlane, snapshot, type PlaneSnapshot } from "../sim/run";
 import { STRATEGIES } from "../sim/strategies";
+import { OrderMap } from "./OrderMap";
 import { SeatMap } from "./SeatMap";
 
 /** The 2013 applets ticked every 500, 200, 50 or 10 ms; these are those speeds and a faster one. */
@@ -144,7 +145,18 @@ export function WatchRun() {
       </div>
 
       <div className="stage">
-        {view ? <SeatMap snapshot={view} /> : null}
+        {view ? (
+          <div className="maps">
+            <figure>
+              <figcaption>Boarding</figcaption>
+              <SeatMap snapshot={view} />
+            </figure>
+            <figure>
+              <figcaption>Boarding plan: {STRATEGIES.find((s) => s.id === strategyId)?.label}</figcaption>
+              <OrderMap strategyId={strategyId} snapshot={view} />
+            </figure>
+          </div>
+        ) : null}
         <dl className="counters">
           <div>
             <dt>Boarded</dt>

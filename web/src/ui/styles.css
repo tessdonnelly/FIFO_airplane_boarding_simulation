@@ -141,9 +141,43 @@ button:disabled {
 
 .stage {
   display: flex;
-  gap: 28px;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.maps {
+  display: flex;
+  gap: 24px;
   flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.maps figure {
+  margin: 0;
+}
+
+.maps figcaption {
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.order-legend {
+  width: 266px;
+  margin-top: 10px;
+}
+
+.ramp {
+  height: 10px;
+  border-radius: 5px;
+}
+
+.ramp-labels {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 .seat-map {
@@ -153,8 +187,16 @@ button:disabled {
 }
 
 .counters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(90px, 1fr));
+  gap: 0 20px;
   margin: 0;
-  min-width: 190px;
+  max-width: 560px;
+}
+
+.counters .finished,
+.counters .legend {
+  grid-column: 1 / -1;
 }
 
 .counters > div {
