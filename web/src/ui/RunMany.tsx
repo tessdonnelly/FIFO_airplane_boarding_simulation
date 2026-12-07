@@ -1,0 +1,176 @@
+import { useRef, useState } from "react";
+import { runOnce } from "../sim/run";
+import { STRATEGIES } from "../sim/strategies";
+
+interface Result {
+  id: number;
+  label: string;
+  runs: number;
+  meanMinutes: number;
+  sdMinutes: number;
+}
+
+interface Progress {
+  done: number;
+  total: number;
+}
+
+const MAX_RUNS = 5000;
+/** Runs between pauses that let the page repaint and the Stop button respond. */
+const RUNS_PER_SLICE = 20;
+
+const nextSlice = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** One tick is treated as one second, as the 2013 code did when it reported minutes. */
+const toMinutes = (ticks: number) => ticks / 60;
+
+export function RunMany() {
+  const [selected, setSelected] = useState<Set<number>>(() => new Set(STRATEGIES.map((s) => s.id)));
+  const [runs, setRuns] = useState(100);
+  const [baseSeed, setBaseSeed] = useState(1);
+  const [results, setResults] = useState<Result[]>([]);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const cancelRef = useRef(false);
+
+  const running = progress !== null;
+  const ranked = [...results].sort((a, b) => a.meanMinutes - b.meanMinutes);
+  const slowest = ranked.length > 0 ? Math.max(...ranked.map((r) => r.meanMinutes)) : 1;
+
+  const toggle = (id: number) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const start = async () => {
+    const chosen = STRATEGIES.filter((s) => selected.has(s.id));
+    const total = chosen.length * runs;
+    cancelRef.current = false;
+    setResults([]);
+    setProgress({ done: 0, total });
+
+    let done = 0;
+    for (const strategy of chosen) {
+      const minutes: number[] = [];
+      for (let i = 0; i < runs; i++) {
+        minutes.push(toMinutes(runOnce({ strategyId: strategy.id, seed: baseSeed + i })));
+        done++;
+        if (done % RUNS_PER_SLICE === 0) {
+          setProgress({ done, total });
+          await nextSlice();
+          if (cancelRef.current) {
+            setProgress(null);
+            return;
+          }
+        }
+      }
+      const mean = minutes.reduce((a, b) => a + b, 0) / runs;
+      const variance = minutes.length > 1 ? minutes.reduce((a, m) => a + (m - mean) ** 2, 0) / (runs - 1) : 0;
+      setResults((current) => [
+        ...current,
+        { id: strategy.id, label: strategy.label, runs, meanMinutes: mean, sdMinutes: Math.sqrt(variance) },
+      ]);
+    }
+    setProgress(null);
+  };
+
+  return (
+    <section className="many">
+      <div className="controls">
+        <fieldset disabled={running}>
+          <legend>Boarding methods</legend>
+          <div className="method-list">
+            {STRATEGIES.map((s) => (
+              <label key={s.id} className="check">
+                <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
+                {s.label}
+              </label>
+            ))}
+          </div>
+          <div className="buttons">
+            <button type="button" onClick={() => setSelected(new Set(STRATEGIES.map((s) => s.id)))}>
+              Select All
+            </button>
+            <button type="button" onClick={() => setSelected(new Set())}>
+              Clear
+            </button>
+          </div>
+        </fieldset>
+
+        <label>
+          Runs per method
+          <input
+            type="number"
+            min={1}
+            max={MAX_RUNS}
+            value={runs}
+            disabled={running}
+            onChange={(e) => setRuns(Math.min(MAX_RUNS, Math.max(1, Math.trunc(Number(e.target.value)) || 1)))}
+          />
+        </label>
+
+        <label>
+          Starting seed
+          <input
+            type="number"
+            value={baseSeed}
+            disabled={running}
+            onChange={(e) => setBaseSeed(Math.trunc(Number(e.target.value)))}
+          />
+        </label>
+
+        <div className="buttons">
+          {running ? (
+            <button type="button" onClick={() => (cancelRef.current = true)}>
+              Stop
+            </button>
+          ) : (
+            <button type="button" onClick={start} disabled={selected.size === 0}>
+              Run
+            </button>
+          )}
+        </div>
+        {progress ? (
+          <progress value={progress.done} max={progress.total} aria-label="Simulation progress" />
+        ) : null}
+        <p className="hint">
+          The 2013 report averaged thousands of boardings per method. A hundred runs is quick; a few thousand
+          is steadier.
+        </p>
+      </div>
+
+      <div className="results">
+        {ranked.length === 0 ? (
+          <p className="empty">Pick methods and press Run to compare average boarding times.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Boarding method</th>
+                <th>Average</th>
+                <th>Std dev</th>
+                <th aria-label="Average, as a bar" />
+              </tr>
+            </thead>
+            <tbody>
+              {ranked.map((r, i) => (
+                <tr key={r.id}>
+                  <td>{i + 1}</td>
+                  <td>{r.label}</td>
+                  <td>{r.meanMinutes.toFixed(2)} min</td>
+                  <td>{r.sdMinutes.toFixed(2)}</td>
+                  <td className="bar-cell">
+                    <span className="bar" style={{ width: `${(r.meanMinutes / slowest) * 100}%` }} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </section>
+  );
+}

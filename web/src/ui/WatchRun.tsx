@@ -1,0 +1,184 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { NUM_SEATS, type Plane } from "../sim/plane";
+import { createPlane, snapshot, type PlaneSnapshot } from "../sim/run";
+import { STRATEGIES } from "../sim/strategies";
+import { SeatMap } from "./SeatMap";
+
+/** The 2013 applets ticked every 500, 200, 50 or 10 ms; these are those speeds and a faster one. */
+const SPEEDS = [
+  { label: "Slow", ticksPerSecond: 2 },
+  { label: "Medium", ticksPerSecond: 10 },
+  { label: "Fast", ticksPerSecond: 50 },
+  { label: "Very fast", ticksPerSecond: 200 },
+  { label: "Instant-ish", ticksPerSecond: 1000 },
+] as const;
+
+/** Most ticks one frame will catch up on, so a sleeping tab does not freeze the page when it wakes. */
+const MAX_TICKS_PER_FRAME = 2000;
+
+function randomSeed(): number {
+  return Math.floor(Math.random() * 1_000_000_000);
+}
+
+/** One tick is treated as one second, as the 2013 code did when it reported minutes. */
+function formatClock(ticks: number): string {
+  const minutes = Math.floor(ticks / 60);
+  const seconds = ticks % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+export function WatchRun() {
+  const [strategyId, setStrategyId] = useState(0);
+  const [seed, setSeed] = useState(randomSeed);
+  const [speedIndex, setSpeedIndex] = useState(2);
+  const [playing, setPlaying] = useState(false);
+  const [view, setView] = useState<PlaneSnapshot | null>(null);
+  const [done, setDone] = useState(false);
+
+  const planeRef = useRef<Plane | null>(null);
+  const ticksPerSecond = SPEEDS[speedIndex]?.ticksPerSecond ?? 50;
+
+  const publish = useCallback((plane: Plane) => {
+    setView(snapshot(plane));
+    setDone(plane.isBoarded());
+  }, []);
+
+  // A new strategy or seed starts a fresh plane from the first tick.
+  useEffect(() => {
+    const plane = createPlane({ strategyId, seed });
+    planeRef.current = plane;
+    setPlaying(false);
+    publish(plane);
+  }, [strategyId, seed, publish]);
+
+  useEffect(() => {
+    if (!playing) return;
+    let frame = 0;
+    let last = performance.now();
+    let carry = 0;
+
+    const onFrame = (now: number) => {
+      const plane = planeRef.current;
+      if (!plane) return;
+      carry += ((now - last) / 1000) * ticksPerSecond;
+      last = now;
+      let steps = Math.min(Math.floor(carry), MAX_TICKS_PER_FRAME);
+      carry -= Math.floor(carry);
+      while (steps-- > 0 && !plane.isBoarded()) plane.iterate();
+      publish(plane);
+      if (plane.isBoarded()) {
+        setPlaying(false);
+        return;
+      }
+      frame = requestAnimationFrame(onFrame);
+    };
+
+    frame = requestAnimationFrame(onFrame);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, ticksPerSecond, publish]);
+
+  const step = () => {
+    const plane = planeRef.current;
+    if (!plane || plane.isBoarded()) return;
+    plane.iterate();
+    publish(plane);
+  };
+
+  const restart = () => {
+    const plane = createPlane({ strategyId, seed });
+    planeRef.current = plane;
+    setPlaying(false);
+    publish(plane);
+  };
+
+  return (
+    <section className="watch">
+      <div className="controls">
+        <label>
+          Boarding method
+          <select value={strategyId} onChange={(e) => setStrategyId(Number(e.target.value))}>
+            {STRATEGIES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Seed
+          <span className="seed-row">
+            <input type="number" value={seed} onChange={(e) => setSeed(Math.trunc(Number(e.target.value)))} />
+            <button type="button" onClick={() => setSeed(randomSeed())}>
+              New Random Seed
+            </button>
+          </span>
+        </label>
+
+        <label>
+          Speed
+          <select value={speedIndex} onChange={(e) => setSpeedIndex(Number(e.target.value))}>
+            {SPEEDS.map((s, i) => (
+              <option key={s.label} value={i}>
+                {s.label} ({s.ticksPerSecond} ticks/s)
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div className="buttons">
+          <button type="button" onClick={() => setPlaying((p) => !p)} disabled={done}>
+            {playing ? "Pause" : "Play"}
+          </button>
+          <button type="button" onClick={step} disabled={playing || done}>
+            Step
+          </button>
+          <button type="button" onClick={restart}>
+            Restart
+          </button>
+        </div>
+
+        <p className="hint">
+          The same seed and method always replay the same boarding. The 2013 version could not do that.
+        </p>
+      </div>
+
+      <div className="stage">
+        {view ? <SeatMap snapshot={view} /> : null}
+        <dl className="counters">
+          <div>
+            <dt>Boarded</dt>
+            <dd>
+              {view?.boarded ?? 0} / {NUM_SEATS}
+            </dd>
+          </div>
+          <div>
+            <dt>Seated</dt>
+            <dd>
+              {view?.seated ?? 0} / {NUM_SEATS}
+            </dd>
+          </div>
+          <div>
+            <dt>Time</dt>
+            <dd>{formatClock(view?.time ?? 0)}</dd>
+          </div>
+          {done ? <p className="finished">Everyone is seated.</p> : null}
+          <ul className="legend">
+            <li>
+              <i className="dot walking" /> Walking
+            </li>
+            <li>
+              <i className="dot out" /> Stepping out of the row
+            </li>
+            <li>
+              <i className="dot seated" /> Seated
+            </li>
+            <li>
+              <i className="dot bag" /> Carrying a bag
+            </li>
+          </ul>
+        </dl>
+      </div>
+    </section>
+  );
+}

@@ -8,7 +8,7 @@ export const NUM_COLS = 7;
 export const SEATS_PER_ROW = 6;
 export const NUM_SEATS = 150;
 export const NUM_FIRST_CLASS = 12;
-const FIRST_ECONOMY_ROW = 3;
+export const FIRST_ECONOMY_ROW = 3;
 const BAG_CAPACITY = 75;
 const BAGS_MILESTONE_SLOWER = 50;
 

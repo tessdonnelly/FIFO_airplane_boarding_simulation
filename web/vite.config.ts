@@ -8,7 +8,7 @@ export default defineConfig({
   base: "/",
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
     // The parity tests run thousands of simulations per case.
     testTimeout: 300_000,
   },
