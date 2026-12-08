@@ -278,8 +278,6 @@ fieldset {
 .method-list {
   display: grid;
   gap: 4px;
-  max-height: 340px;
-  overflow-y: auto;
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 6px;

@@ -33,6 +33,7 @@ export function RunMany() {
   const [baseSeed, setBaseSeed] = useState(1);
   const [results, setResults] = useState<Result[]>([]);
   const [progress, setProgress] = useState<Progress | null>(null);
+  const [runInfo, setRunInfo] = useState<{ runs: number; baseSeed: number } | null>(null);
   const cancelRef = useRef(false);
 
   const running = progress !== null;
@@ -52,6 +53,7 @@ export function RunMany() {
     const total = chosen.length * runs;
     cancelRef.current = false;
     setResults([]);
+    setRunInfo({ runs, baseSeed });
     setProgress({ done: 0, total });
 
     let done = 0;
@@ -159,6 +161,13 @@ export function RunMany() {
         {ranked.length === 0 ? (
           <p className="empty">Pick methods and press Run to compare average boarding times.</p>
         ) : (
+          <>
+          {runInfo ? (
+            <p className="hint">
+              {runInfo.runs.toLocaleString()} boardings per method, seeds {runInfo.baseSeed} to{" "}
+              {runInfo.baseSeed + runInfo.runs - 1}.
+            </p>
+          ) : null}
           <table>
             <thead>
               <tr>
@@ -183,6 +192,7 @@ export function RunMany() {
               ))}
             </tbody>
           </table>
+          </>
         )}
       </div>
     </section>
