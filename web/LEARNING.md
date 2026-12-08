@@ -21,6 +21,22 @@ The Java cannot be replayed exactly (it never set a seed), so the port is checke
 - `baseline/java/Baseline.java` runs the original code and records boarding times. `parity.test.ts` compares the port to it for all 19 methods plus the business, family and no-bag variants.
 - `baseline/java/StrategyDump.java` records where each seat lands in the boarding order. `strategies.test.ts` compares that per seat, which also catches ordering bias inside a group.
 - Negative controls (deliberately breaking the port): a uniform seat pick failed exactly the three pyramid methods; a 0.36 tick change to walking speed failed at z of about 17.
+- The 2013 report is a second check. The zone diagrams for four methods (Figures 2.2, 2.3, 3.2, 3.3) match the port seat for seat, and the Java's average times match Tables 4.1 to 4.3 (most within 2 standard errors).
+
+## Method names in the report
+
+| Report name | Id | Report time (min) |
+| --- | --- | --- |
+| Back to Front | 0 | 36.85 |
+| Random | 1 | 29.39 |
+| Reverse Pyramid | 10 | 29.20 |
+| Modified Reverse Pyramid | 11 | 30.79 |
+| Blocks (Alternating) | 8 | 31.70 |
+| Blocks (Back to Front) | 6 | 31.66 |
+| Outside-In, 4 / 7 / 13 / 19 / 25 zones | 2 / 3 / 5 / 18 / 4 | 28.13 / 27.99 / 27.57 / 27.07 / 26.90 |
+| Modified Steffen, 13 zones | 15 | 27.90 |
+
+Ids 7, 9, 12, 13, 14, 16 and 17 are variants not in the report. The report's own Appendix A.1.6 gives the step delay mean as 2.40 while the code uses 2.04. At 2.40 every average rises by 1.6 to 2.1 minutes, and only 2.04 matches the published tables, so the port keeps 2.04.
 
 ## Quirks of the 2013 model kept on purpose
 

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { runOnce } from "../sim/run";
-import { STRATEGIES } from "../sim/strategies";
+import { getStrategy, STRATEGIES_IN_DISPLAY_ORDER, STRATEGY_GROUPS } from "../sim/strategies";
 
 interface Result {
   id: number;
@@ -25,7 +25,8 @@ const nextSlice = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 const toMinutes = (ticks: number) => ticks / 60;
 
 export function RunMany() {
-  const [selected, setSelected] = useState<Set<number>>(() => new Set(STRATEGIES.map((s) => s.id)));
+  // Starts on the methods the 2013 report compared; the other variants are opt-in.
+  const [selected, setSelected] = useState<Set<number>>(() => new Set(STRATEGY_GROUPS[0]?.ids));
   const [runs, setRuns] = useState(100);
   const [baseSeed, setBaseSeed] = useState(1);
   const [results, setResults] = useState<Result[]>([]);
@@ -45,7 +46,7 @@ export function RunMany() {
     });
 
   const start = async () => {
-    const chosen = STRATEGIES.filter((s) => selected.has(s.id));
+    const chosen = STRATEGIES_IN_DISPLAY_ORDER.filter((s) => selected.has(s.id));
     const total = chosen.length * runs;
     cancelRef.current = false;
     setResults([]);
@@ -82,15 +83,20 @@ export function RunMany() {
         <fieldset disabled={running}>
           <legend>Boarding methods</legend>
           <div className="method-list">
-            {STRATEGIES.map((s) => (
-              <label key={s.id} className="check">
-                <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
-                {s.label}
-              </label>
+            {STRATEGY_GROUPS.map((group) => (
+              <div key={group.title} className="method-group">
+                <div className="method-group-title">{group.title}</div>
+                {group.ids.map((id) => (
+                  <label key={id} className="check">
+                    <input type="checkbox" checked={selected.has(id)} onChange={() => toggle(id)} />
+                    {getStrategy(id).label}
+                  </label>
+                ))}
+              </div>
             ))}
           </div>
           <div className="buttons">
-            <button type="button" onClick={() => setSelected(new Set(STRATEGIES.map((s) => s.id)))}>
+            <button type="button" onClick={() => setSelected(new Set(STRATEGIES_IN_DISPLAY_ORDER.map((s) => s.id)))}>
               Select All
             </button>
             <button type="button" onClick={() => setSelected(new Set())}>

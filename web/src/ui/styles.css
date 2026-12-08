@@ -285,6 +285,23 @@ fieldset {
   border-radius: 6px;
 }
 
+.method-group {
+  display: grid;
+  gap: 4px;
+}
+
+.method-group + .method-group {
+  margin-top: 8px;
+}
+
+.method-group-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .check {
   flex-direction: row !important;
   align-items: center;

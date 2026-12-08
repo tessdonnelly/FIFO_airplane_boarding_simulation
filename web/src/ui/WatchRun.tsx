@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NUM_SEATS, type Plane } from "../sim/plane";
 import { createPlane, snapshot, type PlaneSnapshot } from "../sim/run";
-import { STRATEGIES } from "../sim/strategies";
+import { getStrategy, STRATEGY_GROUPS } from "../sim/strategies";
 import { OrderMap } from "./OrderMap";
 import { SeatMap } from "./SeatMap";
 
@@ -98,10 +98,14 @@ export function WatchRun() {
         <label>
           Boarding method
           <select value={strategyId} onChange={(e) => setStrategyId(Number(e.target.value))}>
-            {STRATEGIES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
+            {STRATEGY_GROUPS.map((group) => (
+              <optgroup key={group.title} label={group.title}>
+                {group.ids.map((id) => (
+                  <option key={id} value={id}>
+                    {getStrategy(id).label}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>
@@ -152,7 +156,7 @@ export function WatchRun() {
               <SeatMap snapshot={view} />
             </figure>
             <figure>
-              <figcaption>Boarding plan: {STRATEGIES.find((s) => s.id === strategyId)?.label}</figcaption>
+              <figcaption>Boarding plan: {getStrategy(strategyId).label}</figcaption>
               <OrderMap strategyId={strategyId} snapshot={view} />
             </figure>
           </div>

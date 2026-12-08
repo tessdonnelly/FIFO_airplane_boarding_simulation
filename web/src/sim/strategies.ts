@@ -64,7 +64,7 @@ export const STRATEGIES: readonly Strategy[] = [
   },
   {
     id: 2,
-    label: "Outside-In",
+    label: "Outside-In, 4 Zones",
     groups: [
       {
         count: 46,
@@ -91,7 +91,7 @@ export const STRATEGIES: readonly Strategy[] = [
   },
   {
     id: 3,
-    label: "Outside-In, One Side at a Time",
+    label: "Outside-In, 7 Zones (recommended in the report)",
     groups: [
       { count: 23, branches: [{ cols: [0], rows: R(3, 25) }] },
       { count: 23, branches: [{ cols: [6], rows: R(3, 25) }] },
@@ -103,7 +103,7 @@ export const STRATEGIES: readonly Strategy[] = [
   },
   {
     id: 4,
-    label: "Modified Outside-In, 4 Zones",
+    label: "Outside-In, 25 Zones",
     groups: [
       { count: 6, branches: [{ cols: [6], rows: R(20, 25) }] },
       { count: 6, branches: [{ cols: [6], rows: R(14, 19) }] },
@@ -133,7 +133,7 @@ export const STRATEGIES: readonly Strategy[] = [
   },
   {
     id: 5,
-    label: "Modified Outside-In, 2 Zones",
+    label: "Outside-In, 13 Zones",
     groups: [
       { count: 12, branches: [{ cols: [6], rows: R(14, 25) }] },
       { count: 11, branches: [{ cols: [6], rows: R(3, 13) }] },
@@ -151,7 +151,7 @@ export const STRATEGIES: readonly Strategy[] = [
   },
   {
     id: 6,
-    label: "Back-to-Front Blocks, 4 Large",
+    label: "Blocks (Back to Front)",
     groups: [
       { count: 36, branches: [{ cols: ECON, rows: R(20, 25) }] },
       { count: 36, branches: [{ cols: ECON, rows: R(14, 19) }] },
@@ -172,7 +172,7 @@ export const STRATEGIES: readonly Strategy[] = [
   },
   {
     id: 8,
-    label: "Alternating Blocks, 3 Large",
+    label: "Blocks (Alternating)",
     groups: [
       { count: 42, branches: [{ cols: ECON, rows: R(19, 25) }] },
       { count: 48, branches: [{ cols: ECON, rows: R(3, 10) }] },
@@ -239,7 +239,7 @@ export const STRATEGIES: readonly Strategy[] = [
   },
   {
     id: 11,
-    label: "Modified Reverse Pyramid, Large",
+    label: "Modified Reverse Pyramid",
     groups: [
       {
         count: 38,
@@ -387,7 +387,7 @@ export const STRATEGIES: readonly Strategy[] = [
   },
   {
     id: 15,
-    label: "Steffen, 13 Rows Alternating",
+    label: "Modified Steffen, 13 Zones",
     groups: [
       { count: 12, branches: [{ cols: [6], rows: R(3, 25, 2) }] },
       { count: 11, branches: [{ cols: [0], rows: R(4, 24, 2) }] },
@@ -483,7 +483,7 @@ export const STRATEGIES: readonly Strategy[] = [
   },
   {
     id: 18,
-    label: "Modified Outside-In, 3 Zones",
+    label: "Outside-In, 19 Zones",
     groups: [
       { count: 8, branches: [{ cols: [6], rows: R(18, 25) }] },
       { count: 8, branches: [{ cols: [6], rows: R(10, 17) }] },
@@ -512,3 +512,24 @@ export function getStrategy(id: number): Strategy {
   if (!strategy) throw new RangeError(`unknown boarding strategy ${id}`);
   return strategy;
 }
+
+export interface StrategyGroup {
+  readonly title: string;
+  readonly ids: readonly number[];
+}
+
+/**
+ * How the pickers present the strategies: the 2013 report's own methods first, then variants.
+ * Ids 7, 9, 12, 13, 14, 16 and 17 are not in the report. Id 16 is probably its "Modified Steffen,
+ * 25 zones" (Table 4.2), but id 14 fits the published time equally well, so it keeps a descriptive label.
+ */
+export const STRATEGY_GROUPS: readonly StrategyGroup[] = [
+  { title: "Methods in the 2013 report", ids: [0, 1, 10, 11, 8, 6, 5, 15] },
+  { title: "More Outside-In zone counts (report Table 4.3)", ids: [2, 3, 18, 4] },
+  { title: "Other variants explored", ids: [7, 9, 12, 13, 14, 16, 17] },
+];
+
+/** Strategies in the order the pickers list them. */
+export const STRATEGIES_IN_DISPLAY_ORDER: readonly Strategy[] = STRATEGY_GROUPS.flatMap((group) =>
+  group.ids.map(getStrategy),
+);
