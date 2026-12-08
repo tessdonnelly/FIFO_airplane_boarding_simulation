@@ -1,0 +1,47 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The built-in token is read-only by default; publishing the deploy branch needs write.
+permissions:
+  contents: write
+
+# A newer push supersedes a build still in flight.
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+        working-directory: web
+
+      # Includes the type-check, so a type error fails the run instead of publishing.
+      - name: Build
+        run: npm run build
+        working-directory: web
+
+      # The deploy branch holds only the built site and is force-pushed, so it carries no history.
+      - name: Publish dist to the deploy branch
+        working-directory: web/dist
+        run: |
+          git init -b deploy
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Build of ${GITHUB_SHA}"
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" deploy
