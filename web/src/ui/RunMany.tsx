@@ -15,7 +15,9 @@ interface Progress {
   total: number;
 }
 
-const MAX_RUNS = 5000;
+/** The 2013 report averaged 3000 boardings per method. */
+const DEFAULT_RUNS = 3000;
+const MAX_RUNS = 20_000;
 /** Runs between pauses that let the page repaint and the Stop button respond. */
 const RUNS_PER_SLICE = 20;
 
@@ -27,7 +29,7 @@ const toMinutes = (ticks: number) => ticks / 60;
 export function RunMany() {
   // Starts on the methods the 2013 report compared; the other variants are opt-in.
   const [selected, setSelected] = useState<Set<number>>(() => new Set(STRATEGY_GROUPS[0]?.ids));
-  const [runs, setRuns] = useState(100);
+  const [runs, setRuns] = useState(DEFAULT_RUNS);
   const [baseSeed, setBaseSeed] = useState(1);
   const [results, setResults] = useState<Result[]>([]);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -139,11 +141,17 @@ export function RunMany() {
           )}
         </div>
         {progress ? (
-          <progress value={progress.done} max={progress.total} aria-label="Simulation progress" />
+          <>
+            <progress value={progress.done} max={progress.total} aria-label="Simulation progress" />
+            <p className="hint">
+              {progress.done.toLocaleString()} of {progress.total.toLocaleString()} boardings
+            </p>
+          </>
         ) : null}
         <p className="hint">
-          The 2013 report averaged thousands of boardings per method. A hundred runs is quick; a few thousand
-          is steadier.
+          The 2013 report averaged 3,000 boardings per method, which takes roughly 15 seconds per method on a
+          recent laptop. A hundred runs is quick but too rough to separate methods that are within a minute
+          of each other.
         </p>
       </div>
 
