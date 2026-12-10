@@ -1,7 +1,8 @@
 :root {
   color-scheme: light;
   --ink: #212529;
-  --muted: #868e96;
+  /* 5.4:1 on white and 5.1:1 on --panel, so small muted text meets WCAG AA. */
+  --muted: #626b73;
   --line: #dee2e6;
   --panel: #f8f9fa;
   --accent: #1c7ed6;

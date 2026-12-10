@@ -1,6 +1,7 @@
 import java.io.FileWriter;
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.util.Locale;
 
 /**
  * For each boarding strategy, measures where every seat lands in the boarding
@@ -54,7 +55,8 @@ public class StrategyDump {
 				if (sum[key] == 0) continue; // seat never used in the economy order
 				double mean = sum[key] / runs;
 				double var = sumSq[key] / runs - mean * mean;
-				out.append(first ? "" : ",").append(String.format(
+				// Locale.ROOT keeps the decimal point a period; a decimal comma would add elements to the tuple.
+				out.append(first ? "" : ",").append(String.format(Locale.ROOT,
 					"[%d,%d,%.4f,%.4f]", key / 7, key % 7, mean, Math.sqrt(Math.max(var, 0))));
 				first = false;
 			}

@@ -36,6 +36,23 @@ describe("travel groups and bags", () => {
     }
   });
 
+  it("rejects a group mix that cannot fill the last seats instead of looping forever", () => {
+    // Only groups of four: 138 economy seats leave two that no group fits.
+    const onlyFours = [0, 0, 0, 1000, 1000, 1000];
+    expect(() => createPlane({ strategyId: 1, seed: 1, groupMix: onlyFours })).toThrow(/cannot fill the last 2/);
+  });
+
+  it("rejects a group mix that leaves some rolls without a group size", () => {
+    expect(() => createPlane({ strategyId: 1, seed: 1, groupMix: [500, 900] })).toThrow(/cover every roll/);
+  });
+
+  it("accepts a mix whose groups divide the economy seats evenly", () => {
+    // Only groups of six: 138 = 23 x 6.
+    const plane = createPlane({ strategyId: 1, seed: 1, groupMix: [0, 0, 0, 0, 0, 1000] });
+    expect(plane.passengers).toHaveLength(NUM_SEATS);
+    expect(plane.passengers.slice(NUM_FIRST_CLASS).every((p) => p.groupSize === 6)).toBe(true);
+  });
+
   it("gives only some passengers a bag", () => {
     const withBags = createPlane({ strategyId: 1, seed: 3 }).passengers.filter((p) => p.bag).length;
     expect(withBags).toBeGreaterThan(40);

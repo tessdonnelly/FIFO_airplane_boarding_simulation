@@ -1,6 +1,7 @@
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * Measures the 2013 simulation's boarding times so the TypeScript port can be
@@ -48,7 +49,8 @@ public class Baseline {
 		double sq = 0;
 		for (int t : ok) sq += (t - mean) * (t - mean);
 		double sd = Math.sqrt(sq / (done - 1));
-		return String.format(
+		// Locale.ROOT keeps the decimal point a period; a decimal-comma locale would write invalid JSON.
+		return String.format(Locale.ROOT,
 			"{\"method\":%d,\"variant\":\"%s\",\"runs\":%d,\"capped\":%d,\"meanTicks\":%.4f,\"sdTicks\":%.4f,"
 				+ "\"p05\":%d,\"p50\":%d,\"p95\":%d}",
 			method, variant, done, capped, mean, sd,

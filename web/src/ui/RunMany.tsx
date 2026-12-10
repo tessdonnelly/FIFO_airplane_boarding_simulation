@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { clampSeed, MAX_SEED } from "../sim/rng";
 import { runOnce } from "../sim/run";
 import { getStrategy, STRATEGIES_IN_DISPLAY_ORDER, STRATEGY_GROUPS } from "../sim/strategies";
 
@@ -101,9 +102,11 @@ export function RunMany() {
             Starting seed
             <input
               type="number"
+              min={0}
+              max={MAX_SEED}
               value={baseSeed}
               disabled={running}
-              onChange={(e) => setBaseSeed(Math.trunc(Number(e.target.value)))}
+              onChange={(e) => setBaseSeed(clampSeed(Number(e.target.value)))}
             />
           </label>
         </div>

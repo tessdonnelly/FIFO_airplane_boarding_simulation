@@ -14,6 +14,8 @@ const BAGS_MILESTONE_SLOWER = 50;
 
 /** Cumulative thresholds out of 1000 for travel-group sizes 1 to 6. */
 export type GroupMix = readonly number[];
+/** Group sizes are rolled from 0 up to, but not including, this. */
+const GROUP_ROLL_SIDES = 1000;
 export const DEFAULT_GROUP_MIX: GroupMix = [810, 931, 952, 979, 989, 1000];
 export const BUSINESS_GROUP_MIX: GroupMix = [950, 960, 970, 980, 990, 1000];
 export const FAMILY_GROUP_MIX: GroupMix = [300, 500, 700, 800, 900, 1000];
@@ -93,9 +95,20 @@ export class Plane {
       }
     }
 
-    // Cut the seat-ordered line into consecutive travel groups.
+    // Cut the seat-ordered line into consecutive travel groups. A group that does not fit is redrawn
+    // (as in 2013), so a mix that can never fit the seats left must be rejected or the loop never ends.
+    if (groupSizeFor(GROUP_ROLL_SIDES - 1, mix) === 0) {
+      throw new RangeError(`group mix must cover every roll below ${GROUP_ROLL_SIDES}`);
+    }
+    const smallestGroup = groupSizeFor(0, mix);
     for (let next = 0; next < economyCount; ) {
-      const groupSize = groupSizeFor(this.rng.nextInt(1000), mix);
+      const seatsLeft = economyCount - next;
+      if (seatsLeft < smallestGroup) {
+        throw new RangeError(
+          `group mix cannot fill the last ${seatsLeft} economy seats: its smallest group is ${smallestGroup}`,
+        );
+      }
+      const groupSize = groupSizeFor(this.rng.nextInt(GROUP_ROLL_SIDES), mix);
       if (groupSize + next <= economyCount) {
         const members = bySeat.slice(next, next + groupSize);
         for (const member of members) {

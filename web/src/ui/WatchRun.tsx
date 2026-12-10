@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NUM_SEATS, type Plane } from "../sim/plane";
+import { clampSeed, MAX_SEED } from "../sim/rng";
 import { createPlane, snapshot, type PlaneSnapshot } from "../sim/run";
 import { getStrategy, STRATEGY_GROUPS } from "../sim/strategies";
 import { OrderLegend, OrderMap } from "./OrderMap";
@@ -161,7 +162,13 @@ export function WatchRun() {
         <label>
           Seed
           <span className="seed-row">
-            <input type="number" value={seed} onChange={(e) => setSeed(Math.trunc(Number(e.target.value)))} />
+            <input
+              type="number"
+              min={0}
+              max={MAX_SEED}
+              value={seed}
+              onChange={(e) => setSeed(clampSeed(Number(e.target.value)))}
+            />
             <button type="button" onClick={() => setSeed(randomSeed())}>
               New Random Seed
             </button>

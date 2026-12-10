@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRng } from "./rng";
+import { clampSeed, createRng, MAX_SEED } from "./rng";
 
 function sample(count: number, draw: () => number): { mean: number; sd: number } {
   let sum = 0;
@@ -12,6 +12,29 @@ function sample(count: number, draw: () => number): { mean: number; sd: number }
   const mean = sum / count;
   return { mean, sd: Math.sqrt(sumSq / count - mean * mean) };
 }
+
+describe("clampSeed", () => {
+  it("leaves ordinary seeds alone", () => {
+    expect(clampSeed(0)).toBe(0);
+    expect(clampSeed(42)).toBe(42);
+    expect(clampSeed(MAX_SEED)).toBe(MAX_SEED);
+  });
+
+  it("brings out-of-range and unusable values into range", () => {
+    expect(clampSeed(1e20)).toBe(MAX_SEED);
+    expect(clampSeed(-5)).toBe(0);
+    expect(clampSeed(12.9)).toBe(12);
+    expect(clampSeed(Number.NaN)).toBe(0);
+    expect(clampSeed(Number.POSITIVE_INFINITY)).toBe(0);
+  });
+
+  it("keeps a run of consecutive seeds distinct, which a huge unclamped seed does not", () => {
+    expect(1e20 + 1).toBe(1e20);
+    const start = clampSeed(1e20);
+    const streams = new Set(Array.from({ length: 50 }, (_, i) => createRng(start + i).next()));
+    expect(streams.size).toBe(50);
+  });
+});
 
 describe("createRng", () => {
   it("repeats the same sequence for the same seed", () => {

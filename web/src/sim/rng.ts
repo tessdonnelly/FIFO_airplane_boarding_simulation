@@ -8,6 +8,18 @@ export interface Rng {
   nextGaussian(): number;
 }
 
+/** The generator keeps 32 bits of a seed, so larger seeds repeat smaller ones. */
+export const MAX_SEED = 0xffff_ffff;
+
+/**
+ * Limits a typed seed to whole numbers the generator tells apart. Past 2^53 a number stops changing
+ * when 1 is added, so a run of "consecutive" huge seeds would all be the same seed.
+ */
+export function clampSeed(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(MAX_SEED, Math.max(0, Math.trunc(value)));
+}
+
 /** Small, fast, seedable generator (mulberry32). Not cryptographic. */
 export function createRng(seed: number): Rng {
   // Scramble the seed so consecutive seeds (1, 2, 3...) start far apart in the sequence.

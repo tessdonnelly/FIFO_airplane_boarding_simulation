@@ -12,4 +12,17 @@ describe("App", () => {
     expect(html).toContain("About the Model");
     for (const strategy of STRATEGIES) expect(html).toContain(strategy.label);
   });
+
+  it("links each tab to its own panel", () => {
+    const html = renderToString(<App />);
+    for (const id of ["watch", "many", "about"]) {
+      expect(html).toContain(`id="tab-${id}"`);
+      expect(html).toContain(`aria-controls="panel-${id}"`);
+      expect(html).toContain(`id="panel-${id}"`);
+      expect(html).toContain(`aria-labelledby="tab-${id}"`);
+    }
+    expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
+    // Only the selected tab is reachable with the Tab key.
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1);
+  });
 });
