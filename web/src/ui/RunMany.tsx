@@ -83,53 +83,33 @@ export function RunMany() {
 
   return (
     <section className="many">
+      {/* The action and its settings come first so Run is never below the fold; the long method list follows. */}
       <div className="controls">
-        <fieldset disabled={running}>
-          <legend>Boarding methods</legend>
-          <div className="method-list">
-            {STRATEGY_GROUPS.map((group) => (
-              <div key={group.title} className="method-group">
-                <div className="method-group-title">{group.title}</div>
-                {group.ids.map((id) => (
-                  <label key={id} className="check">
-                    <input type="checkbox" checked={selected.has(id)} onChange={() => toggle(id)} />
-                    {getStrategy(id).label}
-                  </label>
-                ))}
-              </div>
-            ))}
-          </div>
-          <div className="buttons">
-            <button type="button" onClick={() => setSelected(new Set(STRATEGIES_IN_DISPLAY_ORDER.map((s) => s.id)))}>
-              Select All
-            </button>
-            <button type="button" onClick={() => setSelected(new Set())}>
-              Clear
-            </button>
-          </div>
-        </fieldset>
-
-        <label>
-          Runs per method
-          <input
-            type="number"
-            min={1}
-            max={MAX_RUNS}
-            value={runs}
-            disabled={running}
-            onChange={(e) => setRuns(Math.min(MAX_RUNS, Math.max(1, Math.trunc(Number(e.target.value)) || 1)))}
-          />
-        </label>
-
-        <label>
-          Starting seed
-          <input
-            type="number"
-            value={baseSeed}
-            disabled={running}
-            onChange={(e) => setBaseSeed(Math.trunc(Number(e.target.value)))}
-          />
-        </label>
+        <div className="field-row">
+          <label>
+            Runs per method
+            <input
+              type="number"
+              min={1}
+              max={MAX_RUNS}
+              value={runs}
+              disabled={running}
+              onChange={(e) => setRuns(Math.min(MAX_RUNS, Math.max(1, Math.trunc(Number(e.target.value)) || 1)))}
+            />
+          </label>
+          <label>
+            Starting seed
+            <input
+              type="number"
+              value={baseSeed}
+              disabled={running}
+              onChange={(e) => setBaseSeed(Math.trunc(Number(e.target.value)))}
+            />
+          </label>
+        </div>
+        <p className="hint">
+          Boarding 1 uses this seed, boarding 2 uses the next, and so on. Same seed, same results.
+        </p>
 
         <div className="buttons">
           {running ? (
@@ -150,6 +130,32 @@ export function RunMany() {
             </p>
           </>
         ) : null}
+
+        <fieldset disabled={running}>
+          <legend>Boarding methods</legend>
+          <div className="buttons">
+            <button type="button" onClick={() => setSelected(new Set(STRATEGIES_IN_DISPLAY_ORDER.map((s) => s.id)))}>
+              Select All
+            </button>
+            <button type="button" onClick={() => setSelected(new Set())}>
+              Clear
+            </button>
+          </div>
+          <div className="method-list">
+            {STRATEGY_GROUPS.map((group) => (
+              <div key={group.title} className="method-group">
+                <div className="method-group-title">{group.title}</div>
+                {group.ids.map((id) => (
+                  <label key={id} className="check">
+                    <input type="checkbox" checked={selected.has(id)} onChange={() => toggle(id)} />
+                    {getStrategy(id).label}
+                  </label>
+                ))}
+              </div>
+            ))}
+          </div>
+        </fieldset>
+
         <p className="hint">
           The 2013 report averaged 3,000 boardings per method, which takes roughly 15 seconds per method on a
           recent laptop. A hundred runs is quick but too rough to separate methods that are within a minute
@@ -162,36 +168,36 @@ export function RunMany() {
           <p className="empty">Pick methods and press Run to compare average boarding times.</p>
         ) : (
           <>
-          {runInfo ? (
-            <p className="hint">
-              {runInfo.runs.toLocaleString()} boardings per method, seeds {runInfo.baseSeed} to{" "}
-              {runInfo.baseSeed + runInfo.runs - 1}.
-            </p>
-          ) : null}
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Boarding method</th>
-                <th>Average</th>
-                <th>Std dev</th>
-                <th aria-label="Average, as a bar" />
-              </tr>
-            </thead>
-            <tbody>
-              {ranked.map((r, i) => (
-                <tr key={r.id}>
-                  <td>{i + 1}</td>
-                  <td>{r.label}</td>
-                  <td>{r.meanMinutes.toFixed(2)} min</td>
-                  <td>{r.sdMinutes.toFixed(2)}</td>
-                  <td className="bar-cell">
-                    <span className="bar" style={{ width: `${(r.meanMinutes / slowest) * 100}%` }} />
-                  </td>
+            {runInfo ? (
+              <p className="hint">
+                {runInfo.runs.toLocaleString()} boardings per method, seeds {runInfo.baseSeed} to{" "}
+                {runInfo.baseSeed + runInfo.runs - 1}.
+              </p>
+            ) : null}
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Boarding method</th>
+                  <th>Average</th>
+                  <th>Std dev</th>
+                  <th aria-label="Average, as a bar" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {ranked.map((r, i) => (
+                  <tr key={r.id}>
+                    <td>{i + 1}</td>
+                    <td>{r.label}</td>
+                    <td>{r.meanMinutes.toFixed(2)} min</td>
+                    <td>{r.sdMinutes.toFixed(2)}</td>
+                    <td className="bar-cell">
+                      <span className="bar" style={{ width: `${(r.meanMinutes / slowest) * 100}%` }} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </>
         )}
       </div>

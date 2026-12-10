@@ -23,11 +23,13 @@ export function PlaneCanvas({ draw, label }: PlaneCanvasProps) {
     draw(ctx);
   }, [draw]);
 
+  // The displayed height comes from the stylesheet (--plane-h), so a short window shrinks the plane
+  // instead of pushing the readout off screen. The drawing above is unaffected: only the CSS box scales.
   return (
     <canvas
       ref={canvasRef}
       className="seat-map"
-      style={{ width: PLANE_WIDTH, height: PLANE_HEIGHT }}
+      style={{ aspectRatio: `${PLANE_WIDTH} / ${PLANE_HEIGHT}` }}
       role="img"
       aria-label={label}
     />

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { NUM_SEATS, type Plane } from "../sim/plane";
 import { createPlane, snapshot, type PlaneSnapshot } from "../sim/run";
 import { getStrategy, STRATEGY_GROUPS } from "../sim/strategies";
-import { OrderMap } from "./OrderMap";
+import { OrderLegend, OrderMap } from "./OrderMap";
 import { SeatMap } from "./SeatMap";
 
 /** The 2013 applets ticked every 500, 200, 50 or 10 ms; these are those speeds and a faster one. */
@@ -92,75 +92,12 @@ export function WatchRun() {
     publish(plane);
   };
 
+  const strategyLabel = getStrategy(strategyId).label;
+
   return (
     <section className="watch">
+      {/* Readout and playback first so they stay in view beside the planes; reference material last. */}
       <div className="controls">
-        <label>
-          Boarding method
-          <select value={strategyId} onChange={(e) => setStrategyId(Number(e.target.value))}>
-            {STRATEGY_GROUPS.map((group) => (
-              <optgroup key={group.title} label={group.title}>
-                {group.ids.map((id) => (
-                  <option key={id} value={id}>
-                    {getStrategy(id).label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          Seed
-          <span className="seed-row">
-            <input type="number" value={seed} onChange={(e) => setSeed(Math.trunc(Number(e.target.value)))} />
-            <button type="button" onClick={() => setSeed(randomSeed())}>
-              New Random Seed
-            </button>
-          </span>
-        </label>
-
-        <label>
-          Speed
-          <select value={speedIndex} onChange={(e) => setSpeedIndex(Number(e.target.value))}>
-            {SPEEDS.map((s, i) => (
-              <option key={s.label} value={i}>
-                {s.label} ({s.ticksPerSecond} ticks/s)
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="buttons">
-          <button type="button" onClick={() => setPlaying((p) => !p)} disabled={done}>
-            {playing ? "Pause" : "Play"}
-          </button>
-          <button type="button" onClick={step} disabled={playing || done}>
-            Step
-          </button>
-          <button type="button" onClick={restart}>
-            Restart
-          </button>
-        </div>
-
-        <p className="hint">
-          The same seed and method always replay the same boarding. The 2013 version could not do that.
-        </p>
-      </div>
-
-      <div className="stage">
-        {view ? (
-          <div className="maps">
-            <figure>
-              <figcaption>Boarding</figcaption>
-              <SeatMap snapshot={view} />
-            </figure>
-            <figure>
-              <figcaption>Boarding plan: {getStrategy(strategyId).label}</figcaption>
-              <OrderMap strategyId={strategyId} snapshot={view} />
-            </figure>
-          </div>
-        ) : null}
         <dl className="counters">
           <div>
             <dt>Boarded</dt>
@@ -178,7 +115,65 @@ export function WatchRun() {
             <dt>Time</dt>
             <dd>{formatClock(view?.time ?? 0)}</dd>
           </div>
-          {done ? <p className="finished">Everyone is seated.</p> : null}
+        </dl>
+        <p className="finished" role="status">
+          {done ? "Everyone is seated." : ""}
+        </p>
+
+        <div className="buttons">
+          <button type="button" onClick={() => setPlaying((p) => !p)} disabled={done}>
+            {playing ? "Pause" : "Play"}
+          </button>
+          <button type="button" onClick={step} disabled={playing || done}>
+            Step
+          </button>
+          <button type="button" onClick={restart}>
+            Restart
+          </button>
+        </div>
+
+        <label>
+          Boarding method
+          <select value={strategyId} onChange={(e) => setStrategyId(Number(e.target.value))}>
+            {STRATEGY_GROUPS.map((group) => (
+              <optgroup key={group.title} label={group.title}>
+                {group.ids.map((id) => (
+                  <option key={id} value={id}>
+                    {getStrategy(id).label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Speed
+          <select value={speedIndex} onChange={(e) => setSpeedIndex(Number(e.target.value))}>
+            {SPEEDS.map((s, i) => (
+              <option key={s.label} value={i}>
+                {s.label} ({s.ticksPerSecond} ticks/s)
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Seed
+          <span className="seed-row">
+            <input type="number" value={seed} onChange={(e) => setSeed(Math.trunc(Number(e.target.value)))} />
+            <button type="button" onClick={() => setSeed(randomSeed())}>
+              New Random Seed
+            </button>
+          </span>
+        </label>
+
+        <p className="hint">
+          The same seed and method always replay the same boarding. The 2013 version could not do that.
+        </p>
+
+        <div>
+          <div className="legend-title">Boarding</div>
           <ul className="legend">
             <li>
               <i className="dot walking" /> Walking
@@ -193,8 +188,26 @@ export function WatchRun() {
               <i className="dot bag" /> Carrying a bag
             </li>
           </ul>
-        </dl>
+        </div>
+
+        <div>
+          <div className="legend-title">Boarding plan</div>
+          <OrderLegend strategyId={strategyId} />
+        </div>
       </div>
+
+      {view ? (
+        <div className="maps">
+          <figure>
+            <figcaption>Boarding</figcaption>
+            <SeatMap snapshot={view} />
+          </figure>
+          <figure>
+            <figcaption title={strategyLabel}>Boarding plan: {strategyLabel}</figcaption>
+            <OrderMap strategyId={strategyId} snapshot={view} />
+          </figure>
+        </div>
+      ) : null}
     </section>
   );
 }

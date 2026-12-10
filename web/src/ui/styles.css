@@ -8,6 +8,9 @@
   --walking: #111111;
   --out: #e03131;
   --seated: #2b8a3e;
+  /* Plane height: as tall as the window allows (minus the title row and caption), never past its drawn
+     size of 606px (seatLayout.ts PLANE_HEIGHT), never under 320px. */
+  --plane-h: clamp(320px, calc(100vh - 120px), 606px);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
   background: #ffffff;
@@ -24,33 +27,54 @@ body {
 .app {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 24px 20px 48px;
+  padding: 12px 20px 32px;
 }
 
 h1 {
-  margin: 0 0 6px;
-  font-size: 1.6rem;
+  margin: 0;
+  padding-bottom: 8px;
+  font-size: 1.3rem;
 }
 
-header p {
-  margin: 0 0 20px;
-  max-width: 62ch;
-  color: #495057;
-  line-height: 1.5;
+.footer-link {
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Title and tabs share one row to save vertical space. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  column-gap: 24px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
 }
 
 /* Tabs */
 .tabs {
   display: flex;
   gap: 4px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--line);
+  /* Lets the active tab's underline cover the row's border. */
+  margin-bottom: -1px;
 }
 
 .tabs button {
-  padding: 10px 16px;
+  padding: 8px 16px;
   border: 0;
   border-bottom: 3px solid transparent;
+  border-radius: 0;
   background: none;
   font: inherit;
   font-weight: 600;
@@ -67,7 +91,7 @@ header p {
 .controls {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .controls label,
@@ -131,23 +155,26 @@ button:disabled {
   line-height: 1.45;
 }
 
-/* Watch one run */
-.watch {
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: 32px;
-  align-items: start;
+.legend-title,
+.method-group-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.stage {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+/* Watch one run: readout and controls on the left, both planes at the viewport's height on the right. */
+.watch {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 28px;
+  align-items: start;
 }
 
 .maps {
   display: flex;
-  gap: 24px;
+  gap: 20px;
   flex-wrap: wrap;
   align-items: flex-start;
 }
@@ -157,14 +184,29 @@ button:disabled {
 }
 
 .maps figcaption {
+  /* width 0 + min-width 100% keeps a long method name from widening the figure past its plane. */
+  width: 0;
+  min-width: 100%;
   margin-bottom: 6px;
+  overflow: hidden;
   font-size: 0.85rem;
   font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.seat-map {
+  display: block;
+  /* The width follows from the aspect ratio set in PlaneCanvas. */
+  width: auto;
+  height: var(--plane-h);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
 }
 
 .order-legend {
-  width: 266px;
-  margin-top: 10px;
+  margin-top: 6px;
 }
 
 .ramp {
@@ -180,32 +222,20 @@ button:disabled {
   color: var(--muted);
 }
 
-.seat-map {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #ffffff;
-}
-
 .counters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(90px, 1fr));
-  gap: 0 20px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 12px;
   margin: 0;
-  max-width: 560px;
-}
-
-.counters .finished,
-.counters .legend {
-  grid-column: 1 / -1;
 }
 
 .counters > div {
-  padding: 8px 0;
+  padding: 4px 0 6px;
   border-bottom: 1px solid var(--line);
 }
 
 .counters dt {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -213,24 +243,28 @@ button:disabled {
 
 .counters dd {
   margin: 2px 0 0;
-  font-size: 1.5rem;
+  font-size: 1.1rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
+/* Always takes up its line so the controls below do not jump when the run finishes. */
 .finished {
-  margin: 12px 0 0;
+  min-height: 1.3em;
+  margin: -4px 0 0;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--seated);
 }
 
 .legend {
-  margin: 14px 0 0;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
   font-size: 0.85rem;
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 
 .dot {
@@ -258,12 +292,23 @@ button:disabled {
   background: radial-gradient(circle, #ffffff 0 30%, var(--walking) 32%);
 }
 
-/* Compare methods */
+/* Compare methods: run settings and the Run button at the top, results beside them. */
 .many {
   display: grid;
   grid-template-columns: 300px 1fr;
-  gap: 32px;
+  gap: 28px;
   align-items: start;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field-row input {
+  width: 100%;
+  min-width: 0;
 }
 
 fieldset {
@@ -292,14 +337,6 @@ fieldset {
   margin-top: 8px;
 }
 
-.method-group-title {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
 .check {
   flex-direction: row !important;
   align-items: center;
@@ -318,7 +355,7 @@ table {
 
 th,
 td {
-  padding: 7px 8px;
+  padding: 5px 8px;
   text-align: left;
   border-bottom: 1px solid var(--line);
   font-size: 0.9rem;
@@ -342,9 +379,261 @@ th {
   background: var(--accent);
 }
 
+/* About the model: prose and visual blocks share the full page width. */
+.guide {
+  line-height: 1.6;
+}
+
+/* Jump menu: stays at the top of the window while the page scrolls under it. */
+.guide-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  background: #ffffff;
+  font-size: 0.9rem;
+}
+
+.guide-nav span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.guide-nav a {
+  text-decoration: none;
+}
+
+.guide-nav a:hover {
+  text-decoration: underline;
+}
+
+/* Leaves room for the sticky menu so a jumped-to heading is not hidden under it. */
+.guide section {
+  scroll-margin-top: 64px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+.guide h2 {
+  margin: 32px 0 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-size: 1.2rem;
+}
+
+.guide section:first-of-type h2 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.guide h3 {
+  margin: 20px 0 6px;
+  font-size: 1rem;
+}
+
+.guide p,
+.guide li {
+  color: #343a40;
+}
+
+.guide p {
+  margin: 0 0 12px;
+}
+
+.guide a {
+  color: var(--accent);
+}
+
+.guide-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Headline numbers, in the same tile style as the Watch tab's counters. */
+.facts {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 16px;
+}
+
+.facts.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.facts dd {
+  font-size: 1.5rem;
+  font-variant-numeric: normal;
+}
+
+.guide-poster {
+  margin: 20px 0 0;
+}
+
+.guide-poster img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.guide-poster figcaption {
+  margin-top: 8px;
+}
+
+.guide-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0 0 14px;
+}
+
+.guide-cards.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.guide-card {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.guide-card h3 {
+  margin: 0 0 4px;
+}
+
+.guide-card p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+/* The steps of one tick, each numbered inside a walking-passenger dot. */
+.guide-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.guide-steps li {
+  position: relative;
+  min-height: 26px;
+  padding-left: 38px;
+  counter-increment: step;
+}
+
+.guide-steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--walking);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.guide-table {
+  margin-bottom: 8px;
+}
+
+.guide-table td:nth-child(2),
+.guide-table th:nth-child(2) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.guide-table .bar-cell {
+  width: 28%;
+}
+
+/* Keeps a row's tag beside its method name. */
+.guide-table td:first-child {
+  white-space: nowrap;
+}
+
+.guide-note {
+  color: #495057;
+  font-size: 0.85rem;
+}
+
+.is-recommended td:first-child {
+  font-weight: 600;
+}
+
+/* Marks a row in words, so the emphasis does not depend on color. */
+.tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.is-recommended .tag {
+  border-color: var(--accent);
+}
+
+.guide-callout {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--panel);
+}
+
+.guide-callout .legend-title {
+  margin-bottom: 4px;
+}
+
+.guide-callout p:last-child {
+  margin-bottom: 0;
+}
+
 @media (max-width: 760px) {
   .watch,
-  .many {
+  .many,
+  .guide-cards,
+  .guide-cards.two {
     grid-template-columns: 1fr;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .guide-table td:first-child {
+    white-space: normal;
   }
 }

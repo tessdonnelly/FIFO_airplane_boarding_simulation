@@ -40,24 +40,27 @@ export function OrderMap({ strategyId, snapshot }: OrderMapProps) {
     [plan, snapshot],
   );
 
+  return <PlaneCanvas draw={draw} label="Boarding plan: seats colored from first group to last group" />;
+}
+
+/** Color key for the boarding plan map; lives apart from the map so it can sit beside it, not under it. */
+export function OrderLegend({ strategyId }: { strategyId: number }) {
+  const plan = useMemo(() => boardingPlan(strategyId), [strategyId]);
   const gradient = `linear-gradient(to right, ${RAMP_STOPS.join(", ")})`;
 
   return (
-    <div className="order-map">
-      <PlaneCanvas draw={draw} label="Boarding plan: seats colored from first group to last group" />
-      <div className="order-legend">
-        <div className="ramp" style={{ background: gradient }} />
-        <div className="ramp-labels">
-          <span>Boards first</span>
-          <span>Boards last</span>
-        </div>
-        <p className="hint">
-          {plan.groupCount === 1
-            ? "One group: everyone boards in random order."
-            : `${plan.groupCount} groups. Seats of one color board in random order.`}{" "}
-          Gray is first class, which always goes first. A dark dot marks a seat that is taken.
-        </p>
+    <div className="order-legend">
+      <div className="ramp" style={{ background: gradient }} />
+      <div className="ramp-labels">
+        <span>Boards first</span>
+        <span>Boards last</span>
       </div>
+      <p className="hint">
+        {plan.groupCount === 1
+          ? "One group: everyone boards in random order."
+          : `${plan.groupCount} groups. Seats of one color board in random order.`}{" "}
+        Gray is first class, which always goes first. A dark dot marks a seat that is taken.
+      </p>
     </div>
   );
 }
