@@ -120,7 +120,7 @@ export function RunMany() {
               Stop
             </button>
           ) : (
-            <button type="button" onClick={start} disabled={selected.size === 0}>
+            <button type="button" className="primary" onClick={start} disabled={selected.size === 0}>
               Run
             </button>
           )}

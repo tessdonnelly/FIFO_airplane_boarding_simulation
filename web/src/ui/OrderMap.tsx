@@ -2,11 +2,10 @@ import { useCallback, useMemo } from "react";
 import { boardingPlan, FIRST_CLASS_PLAN_GROUP } from "../sim/boardingPlan";
 import { NUM_COLS } from "../sim/plane";
 import type { PlaneSnapshot } from "../sim/run";
-import { rampColor, RAMP_STOPS } from "./colorRamp";
+import { rampColor } from "./colorRamp";
+import { useCanvasPalette } from "./era";
 import { PlaneCanvas } from "./PlaneCanvas";
-import { cellCenter, drawPlaneFrame, EMPTY_SEAT } from "./seatLayout";
-
-const FIRST_CLASS_COLOR = "#adb5bd";
+import { cellCenter, drawPlaneFrame } from "./seatLayout";
 
 interface OrderMapProps {
   strategyId: number;
@@ -16,20 +15,22 @@ interface OrderMapProps {
 /** The boarding plan: every seat colored by when its group boards, with a dot on seats already taken. */
 export function OrderMap({ strategyId, snapshot }: OrderMapProps) {
   const plan = useMemo(() => boardingPlan(strategyId), [strategyId]);
+  const palette = useCanvasPalette();
 
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D) => {
-      drawPlaneFrame(ctx, (row, col) => {
+      const seatFill = (row: number, col: number) => {
         const group = plan.groupOfSeat.get(row * NUM_COLS + col);
-        if (group === undefined) return EMPTY_SEAT;
-        if (group === FIRST_CLASS_PLAN_GROUP) return FIRST_CLASS_COLOR;
-        return rampColor(plan.groupCount === 1 ? 0.5 : group / (plan.groupCount - 1));
-      });
+        if (group === undefined) return palette.emptySeat;
+        if (group === FIRST_CLASS_PLAN_GROUP) return palette.firstClass;
+        return rampColor(plan.groupCount === 1 ? 0.5 : group / (plan.groupCount - 1), palette.rampStops);
+      };
+      drawPlaneFrame(ctx, seatFill, palette);
       for (const passenger of snapshot.passengers) {
         if (passenger.state !== "seated") continue;
         const [x, y] = cellCenter(passenger.row, passenger.col);
-        ctx.fillStyle = "#212529";
-        ctx.strokeStyle = "#ffffff";
+        ctx.fillStyle = palette.taken;
+        ctx.strokeStyle = palette.takenRing;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(x, y, 4, 0, Math.PI * 2);
@@ -37,7 +38,7 @@ export function OrderMap({ strategyId, snapshot }: OrderMapProps) {
         ctx.stroke();
       }
     },
-    [plan, snapshot],
+    [plan, snapshot, palette],
   );
 
   return <PlaneCanvas draw={draw} label="Boarding plan: seats colored from first group to last group" />;
@@ -46,7 +47,7 @@ export function OrderMap({ strategyId, snapshot }: OrderMapProps) {
 /** Color key for the boarding plan map; lives apart from the map so it can sit beside it, not under it. */
 export function OrderLegend({ strategyId }: { strategyId: number }) {
   const plan = useMemo(() => boardingPlan(strategyId), [strategyId]);
-  const gradient = `linear-gradient(to right, ${RAMP_STOPS.join(", ")})`;
+  const gradient = `linear-gradient(to right, ${useCanvasPalette().rampStops.join(", ")})`;
 
   return (
     <div className="order-legend">

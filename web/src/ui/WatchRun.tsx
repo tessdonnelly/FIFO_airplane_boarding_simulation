@@ -122,7 +122,7 @@ export function WatchRun() {
         </p>
 
         <div className="buttons">
-          <button type="button" onClick={() => setPlaying((p) => !p)} disabled={done}>
+          <button type="button" className="primary" onClick={() => setPlaying((p) => !p)} disabled={done}>
             {playing ? "Pause" : "Play"}
           </button>
           <button type="button" onClick={step} disabled={playing || done}>
