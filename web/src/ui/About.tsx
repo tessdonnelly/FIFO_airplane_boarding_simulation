@@ -15,13 +15,6 @@ const SECTIONS = [
   { id: "version", label: "About this version" },
 ] as const;
 
-const AT_A_GLANCE = [
-  { label: "Passengers", value: "150" },
-  { label: "Rows", value: "26" },
-  { label: "Methods compared", value: "8" },
-  { label: "Boardings per method", value: "3,000" },
-] as const;
-
 interface ReportResult {
   method: string;
   minutes: number;
@@ -72,14 +65,6 @@ export function About({ onOpenTab }: AboutProps) {
           second at a time, and reports how long it took. Run it thousands of times and the averages show which
           methods are actually faster.
         </p>
-        <dl className="counters facts">
-          {AT_A_GLANCE.map((fact) => (
-            <div key={fact.label}>
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
         <p className="guide-actions">
           <button type="button" onClick={() => onOpenTab("watch")}>
             Watch one boarding
