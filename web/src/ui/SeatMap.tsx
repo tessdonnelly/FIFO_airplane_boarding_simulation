@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { NUM_SEATS } from "../sim/plane";
+import { type Cabin, seatCount } from "../sim/cabin";
 import type { PassengerState, PlaneSnapshot } from "../sim/run";
 import { useCanvasPalette } from "./era";
 import { PlaneCanvas } from "./PlaneCanvas";
@@ -15,12 +15,12 @@ const PASSENGER_COLOR: Record<PassengerState, "walking" | "steppingOut" | "seate
 };
 
 /** The plane from above, nose at the top, with each boarded passenger drawn in their current cell. */
-export function SeatMap({ snapshot }: { snapshot: PlaneSnapshot }) {
+export function SeatMap({ cabin, snapshot }: { cabin: Cabin; snapshot: PlaneSnapshot }) {
   const palette = useCanvasPalette();
 
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D) => {
-      drawPlaneFrame(ctx, () => palette.emptySeat, palette);
+      drawPlaneFrame(ctx, cabin, () => palette.emptySeat, palette);
       for (const passenger of snapshot.passengers) {
         const [x, y] = cellCenter(passenger.row, passenger.col);
         ctx.fillStyle = palette[PASSENGER_COLOR[passenger.state]];
@@ -35,8 +35,14 @@ export function SeatMap({ snapshot }: { snapshot: PlaneSnapshot }) {
         }
       }
     },
-    [snapshot, palette],
+    [cabin, snapshot, palette],
   );
 
-  return <PlaneCanvas draw={draw} label={`Seat map: ${snapshot.seated} of ${NUM_SEATS} passengers seated`} />;
+  return (
+    <PlaneCanvas
+      cabin={cabin}
+      draw={draw}
+      label={`Seat map: ${snapshot.seated} of ${seatCount(cabin)} passengers seated`}
+    />
+  );
 }

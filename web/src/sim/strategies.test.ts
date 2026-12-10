@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import javaOrder from "../../baseline/java-strategy-order.json";
 import { buildStrategyQueue } from "./boardingQueue";
-import { NUM_FIRST_CLASS } from "./plane";
+import { A320, firstClassSeats } from "./cabin";
 import { createRng } from "./rng";
 import { getStrategy } from "./strategies";
+
+const NUM_FIRST_CLASS = firstClassSeats(A320);
 
 const RUNS = 4000;
 /** Wide enough that ~2,600 seat comparisons almost never trip it by chance, narrow enough to catch a wrong group. */

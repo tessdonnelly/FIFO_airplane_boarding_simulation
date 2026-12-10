@@ -16,9 +16,8 @@
   --on-dot: #ffffff;
   --prose: #343a40;
   --note: #495057;
-  /* Plane height: as tall as the window allows (minus the title row and caption), never past its drawn
-     size of 606px (seatLayout.ts PLANE_HEIGHT), never under 320px. */
-  --plane-h: clamp(320px, calc(100vh - 120px), 606px);
+  /* Height taken by the title row and the caption above a plane; the plane gets the rest of the window. */
+  --plane-chrome: 120px;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
   background: var(--surface);
@@ -240,9 +239,10 @@ button:disabled {
 
 .seat-map {
   display: block;
-  /* The width follows from the aspect ratio set in PlaneCanvas. */
+  /* The width follows from the aspect ratio set in PlaneCanvas. As tall as the window allows, never past the
+     size the plane is drawn at (PlaneCanvas sets --plane-drawn-h; 606px is the A320), never under 320px. */
   width: auto;
-  height: var(--plane-h);
+  height: clamp(320px, calc(100vh - var(--plane-chrome)), var(--plane-drawn-h, 606px));
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--field);
@@ -1004,7 +1004,7 @@ th {
   --raised: #1a2340;
   --display-font: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
   /* The pill tabs make the header a little taller than in 2013. */
-  --plane-h: clamp(320px, calc(100vh - 132px), 606px);
+  --plane-chrome: 132px;
   background:
     radial-gradient(900px 480px at 88% -12%, rgba(143, 123, 255, 0.24), transparent 70%),
     radial-gradient(700px 440px at -12% 35%, rgba(76, 195, 255, 0.12), transparent 70%),
@@ -1222,6 +1222,26 @@ th {
   border-color: transparent;
   background: var(--glow);
   color: var(--surface);
+}
+
+/* The passenger picker: its hint sits close under the select it explains. */
+.scenario {
+  display: grid;
+  gap: 6px;
+}
+
+.scenario .tag {
+  margin-left: 4px;
+}
+
+/* A results table with the "Vs typical" column: numbers stay on one line and the bar gives up some width. */
+.with-change th,
+.with-change td:nth-child(n + 3) {
+  white-space: nowrap;
+}
+
+.with-change .bar-cell {
+  width: 18%;
 }
 
 @keyframes panel-rise {

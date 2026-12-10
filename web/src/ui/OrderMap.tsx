@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { boardingPlan, FIRST_CLASS_PLAN_GROUP } from "../sim/boardingPlan";
-import { NUM_COLS } from "../sim/plane";
+import { type Cabin, NUM_COLS } from "../sim/cabin";
 import type { PlaneSnapshot } from "../sim/run";
 import { rampColor } from "./colorRamp";
 import { useCanvasPalette } from "./era";
@@ -8,13 +8,14 @@ import { PlaneCanvas } from "./PlaneCanvas";
 import { cellCenter, drawPlaneFrame } from "./seatLayout";
 
 interface OrderMapProps {
+  cabin: Cabin;
   strategyId: number;
   snapshot: PlaneSnapshot;
 }
 
 /** The boarding plan: every seat colored by when its group boards, with a dot on seats already taken. */
-export function OrderMap({ strategyId, snapshot }: OrderMapProps) {
-  const plan = useMemo(() => boardingPlan(strategyId), [strategyId]);
+export function OrderMap({ cabin, strategyId, snapshot }: OrderMapProps) {
+  const plan = useMemo(() => boardingPlan(strategyId, cabin), [strategyId, cabin]);
   const palette = useCanvasPalette();
 
   const draw = useCallback(
@@ -25,7 +26,7 @@ export function OrderMap({ strategyId, snapshot }: OrderMapProps) {
         if (group === FIRST_CLASS_PLAN_GROUP) return palette.firstClass;
         return rampColor(plan.groupCount === 1 ? 0.5 : group / (plan.groupCount - 1), palette.rampStops);
       };
-      drawPlaneFrame(ctx, seatFill, palette);
+      drawPlaneFrame(ctx, cabin, seatFill, palette);
       for (const passenger of snapshot.passengers) {
         if (passenger.state !== "seated") continue;
         const [x, y] = cellCenter(passenger.row, passenger.col);
@@ -38,15 +39,17 @@ export function OrderMap({ strategyId, snapshot }: OrderMapProps) {
         ctx.stroke();
       }
     },
-    [plan, snapshot, palette],
+    [cabin, plan, snapshot, palette],
   );
 
-  return <PlaneCanvas draw={draw} label="Boarding plan: seats colored from first group to last group" />;
+  return (
+    <PlaneCanvas cabin={cabin} draw={draw} label="Boarding plan: seats colored from first group to last group" />
+  );
 }
 
 /** Color key for the boarding plan map; lives apart from the map so it can sit beside it, not under it. */
-export function OrderLegend({ strategyId }: { strategyId: number }) {
-  const plan = useMemo(() => boardingPlan(strategyId), [strategyId]);
+export function OrderLegend({ cabin, strategyId }: { cabin: Cabin; strategyId: number }) {
+  const plan = useMemo(() => boardingPlan(strategyId, cabin), [strategyId, cabin]);
   const gradient = `linear-gradient(to right, ${useCanvasPalette().rampStops.join(", ")})`;
 
   return (
