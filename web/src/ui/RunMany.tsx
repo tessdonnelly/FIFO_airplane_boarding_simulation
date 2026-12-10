@@ -238,36 +238,38 @@ export function RunMany() {
                   : null}
               </p>
             ) : null}
-            <table className={showChange ? "with-change" : undefined}>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Boarding method</th>
-                  <th>Average</th>
-                  <th>Std dev</th>
-                  {showChange ? <th>Vs typical</th> : null}
-                  <th aria-label="Average, as a bar" />
-                </tr>
-              </thead>
-              <tbody>
-                {ranked.map((r, i) => (
-                  <tr key={r.id}>
-                    <td>{i + 1}</td>
-                    <td>{r.label}</td>
-                    <td>{r.meanMinutes.toFixed(2)} min</td>
-                    <td>{r.sdMinutes.toFixed(2)}</td>
-                    {showChange ? (
-                      <td>
-                        {r.typicalMeanMinutes === undefined ? "" : formatChange(r.meanMinutes - r.typicalMeanMinutes)}
-                      </td>
-                    ) : null}
-                    <td className="bar-cell">
-                      <span className="bar" style={{ width: `${(r.meanMinutes / slowest) * 100}%` }} />
-                    </td>
+            <div className="table-scroll">
+              <table className={showChange ? "with-change" : undefined}>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Boarding method</th>
+                    <th>Average</th>
+                    <th>Std dev</th>
+                    {showChange ? <th>Vs typical</th> : null}
+                    <th aria-label="Average, as a bar" />
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {ranked.map((r, i) => (
+                    <tr key={r.id}>
+                      <td>{i + 1}</td>
+                      <td>{r.label}</td>
+                      <td>{r.meanMinutes.toFixed(2)} min</td>
+                      <td>{r.sdMinutes.toFixed(2)}</td>
+                      {showChange ? (
+                        <td>
+                          {r.typicalMeanMinutes === undefined ? "" : formatChange(r.meanMinutes - r.typicalMeanMinutes)}
+                        </td>
+                      ) : null}
+                      <td className="bar-cell">
+                        <span className="bar" style={{ width: `${(r.meanMinutes / slowest) * 100}%` }} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </>
         )}
       </div>

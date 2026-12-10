@@ -343,6 +343,16 @@ button:disabled {
   align-items: start;
 }
 
+/* A table wider than its column scrolls inside it instead of widening the page. min-width: 0 lets the
+   results column shrink below the table's natural width, which a grid item refuses to do by default. */
+.results {
+  min-width: 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -665,11 +675,13 @@ th {
 }
 
 @media (max-width: 760px) {
+  /* minmax(0, 1fr), not 1fr: a plain 1fr track refuses to shrink below its widest content, which pushed
+     the page wider than a narrow phone screen. */
   .watch,
   .many,
   .guide-cards,
   .guide-cards.two {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .facts {
@@ -1227,6 +1239,7 @@ th {
 /* The passenger picker: its hint sits close under the select it explains. */
 .scenario {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -1244,6 +1257,23 @@ th {
   width: 18%;
 }
 
+@media (max-width: 760px) {
+  /* Six columns do not fit a phone: the bar repeats the Average column, so it goes, and headers may wrap. */
+  .with-change .bar-cell,
+  .with-change th:last-child {
+    display: none;
+  }
+
+  .with-change th {
+    white-space: normal;
+  }
+
+  .with-change th,
+  .with-change td {
+    padding-inline: 5px;
+  }
+}
+
 @keyframes panel-rise {
   from {
     opacity: 0;
@@ -1258,8 +1288,7 @@ th {
 }
 
 @media (max-width: 760px) {
-  /* minmax(0, 1fr), not 1fr: a plain 1fr track refuses to shrink below its widest content, and with the
-     card's padding added that pushed the page wider than a phone screen. */
+  /* Repeats the shared narrow-screen rule: the 2026 two-column rules above are more specific and would win. */
   :root[data-era="2026"] .watch,
   :root[data-era="2026"] .many {
     grid-template-columns: minmax(0, 1fr);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { Era } from "./era";
 import { PlaneIcon } from "./PlaneIcon";
 
@@ -27,6 +27,19 @@ export function YearGate({ onChoose }: { onChoose: (era: Era) => void }) {
     return () => window.clearTimeout(timer);
   }, [departing, onChoose]);
 
+  // Tab cycles through the choices: an inert page stops focus reaching it, but does not stop Tab leaving the gate.
+  const keepFocusInside = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Tab") return;
+    const choices = event.currentTarget.querySelectorAll<HTMLButtonElement>("button");
+    const first = choices[0];
+    const last = choices[choices.length - 1];
+    const focused = document.activeElement;
+    const leaving = event.shiftKey ? focused === first || focused === event.currentTarget : focused === last;
+    if (!leaving) return;
+    event.preventDefault();
+    (event.shiftKey ? last : first)?.focus();
+  };
+
   return (
     <div
       ref={gate}
@@ -36,6 +49,7 @@ export function YearGate({ onChoose }: { onChoose: (era: Era) => void }) {
       aria-modal="true"
       aria-labelledby="year-gate-title"
       data-departing={departing ?? undefined}
+      onKeyDown={keepFocusInside}
     >
       <div className="year-gate-choices">
         {CHOICES.map(({ era, line }) => (
