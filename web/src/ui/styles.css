@@ -9,12 +9,18 @@
   --walking: #111111;
   --out: #e03131;
   --seated: #2b8a3e;
-  /* Plane height: as tall as the window allows (minus the title row and caption), never past its drawn
-     size of 606px (seatLayout.ts PLANE_HEIGHT), never under 320px. */
-  --plane-h: clamp(320px, calc(100vh - 120px), 606px);
+  /* Page background, and the background of inputs and the plane canvases. */
+  --surface: #ffffff;
+  --field: #ffffff;
+  /* Marks drawn on top of a passenger dot: the bag center and the step numbers. */
+  --on-dot: #ffffff;
+  --prose: #343a40;
+  --note: #495057;
+  /* Height taken by the title row and the caption above a plane; the plane gets the rest of the window. */
+  --plane-chrome: 120px;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
-  background: #ffffff;
+  background: var(--surface);
 }
 
 * {
@@ -50,6 +56,41 @@ h1 {
   color: var(--accent);
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* The title and the jump between years. The row's bottom padding stands in for the padding h1 has on its own. */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.title-row h1 {
+  padding-bottom: 0;
+}
+
+.plane-icon {
+  width: 1em;
+  height: 1em;
+}
+
+.era-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* The icon is drawn nose up: it points right toward 2026 and left back toward 2013. */
+.era-jump .plane-icon {
+  transform: rotate(90deg);
+}
+
+.era-jump.to-2013 .plane-icon {
+  transform: rotate(-90deg);
 }
 
 /* Title and tabs share one row to save vertical space. */
@@ -111,7 +152,7 @@ input[type="number"] {
   border-radius: 6px;
   font: inherit;
   font-weight: 400;
-  background: #ffffff;
+  background: var(--field);
 }
 
 button {
@@ -198,12 +239,13 @@ button:disabled {
 
 .seat-map {
   display: block;
-  /* The width follows from the aspect ratio set in PlaneCanvas. */
+  /* The width follows from the aspect ratio set in PlaneCanvas. As tall as the window allows, never past the
+     size the plane is drawn at (PlaneCanvas sets --plane-drawn-h; 606px is the A320), never under 320px. */
   width: auto;
-  height: var(--plane-h);
+  height: clamp(320px, calc(100vh - var(--plane-chrome)), var(--plane-drawn-h, 606px));
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--field);
 }
 
 .order-legend {
@@ -290,7 +332,7 @@ button:disabled {
 }
 
 .dot.bag {
-  background: radial-gradient(circle, #ffffff 0 30%, var(--walking) 32%);
+  background: radial-gradient(circle, var(--on-dot) 0 30%, var(--walking) 32%);
 }
 
 /* Compare methods: run settings and the Run button at the top, results beside them. */
@@ -299,6 +341,16 @@ button:disabled {
   grid-template-columns: 300px 1fr;
   gap: 28px;
   align-items: start;
+}
+
+/* A table wider than its column scrolls inside it instead of widening the page. min-width: 0 lets the
+   results column shrink below the table's natural width, which a grid item refuses to do by default. */
+.results {
+  min-width: 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
 }
 
 .field-row {
@@ -397,7 +449,7 @@ th {
   margin-bottom: 16px;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
-  background: #ffffff;
+  background: var(--surface);
   font-size: 0.9rem;
 }
 
@@ -448,7 +500,7 @@ th {
 
 .guide p,
 .guide li {
-  color: #343a40;
+  color: var(--prose);
 }
 
 .guide p {
@@ -552,7 +604,7 @@ th {
   height: 26px;
   border-radius: 50%;
   background: var(--walking);
-  color: #ffffff;
+  color: var(--on-dot);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -577,7 +629,7 @@ th {
 }
 
 .guide-note {
-  color: #495057;
+  color: var(--note);
   font-size: 0.85rem;
 }
 
@@ -623,11 +675,13 @@ th {
 }
 
 @media (max-width: 760px) {
+  /* minmax(0, 1fr), not 1fr: a plain 1fr track refuses to shrink below its widest content, which pushed
+     the page wider than a narrow phone screen. */
   .watch,
   .many,
   .guide-cards,
   .guide-cards.two {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .facts {
@@ -636,5 +690,607 @@ th {
 
   .guide-table td:first-child {
     white-space: normal;
+  }
+}
+
+/* ---------- The opening question ----------
+   The two years side by side. Each half is one button dressed as its own era, so the choice previews the result.
+   Colors are literal here on purpose: the gate shows both eras at once, so it cannot use either era's tokens. */
+.year-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  background: #0b1020;
+  /* The dialog takes focus when it opens; the ring belongs on a choice, not on the whole window. */
+  outline: none;
+}
+
+.year-gate-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 0;
+  transition: grid-template-columns 0.5s ease-in-out;
+}
+
+.year-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 96px 24px 24px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  text-align: center;
+}
+
+.year-choice > * {
+  transition: transform 0.25s ease-out;
+}
+
+.year-choice-year {
+  font-size: clamp(4rem, 13vw, 9.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.year-choice-line {
+  max-width: 26ch;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+/* Each half's call to action is drawn as that era's own button. */
+.year-choice-board {
+  padding: 7px 14px;
+  font-size: 0.95rem;
+}
+
+.year-choice.is-2013 {
+  background: #ffffff;
+  color: #212529;
+}
+
+.year-choice.is-2013 .year-choice-line {
+  color: #626b73;
+}
+
+.year-choice.is-2013 .year-choice-board {
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  background: #f8f9fa;
+}
+
+.year-choice.is-2026 {
+  background:
+    radial-gradient(1.5px 1.5px at 18% 22%, #ffffff, transparent),
+    radial-gradient(1px 1px at 72% 14%, #ffffff, transparent),
+    radial-gradient(1.5px 1.5px at 86% 38%, #ffffff, transparent),
+    radial-gradient(1px 1px at 34% 68%, #ffffff, transparent),
+    radial-gradient(1.5px 1.5px at 62% 84%, #ffffff, transparent),
+    radial-gradient(1px 1px at 12% 88%, #ffffff, transparent),
+    radial-gradient(1px 1px at 48% 30%, #ffffff, transparent),
+    radial-gradient(70% 55% at 75% 15%, rgba(143, 123, 255, 0.5), transparent 70%),
+    radial-gradient(60% 50% at 15% 95%, rgba(76, 195, 255, 0.28), transparent 70%),
+    #0b1020;
+  color: #e9edf8;
+}
+
+.year-choice.is-2026 .year-choice-year {
+  background: linear-gradient(120deg, #b3a6ff, #4cc3ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.year-choice.is-2026 .year-choice-line {
+  color: #aab4cb;
+}
+
+.year-choice.is-2026 .year-choice-board {
+  border-radius: 999px;
+  background: linear-gradient(120deg, #8f7bff, #4cc3ff);
+  color: #0b1020;
+  font-weight: 700;
+}
+
+.year-choice:hover .year-choice-year,
+.year-choice:focus-visible .year-choice-year {
+  transform: scale(1.06);
+}
+
+.year-choice:focus-visible {
+  outline: 3px solid #1c7ed6;
+  outline-offset: -8px;
+}
+
+.year-choice.is-2026:focus-visible {
+  outline-color: #7cb7ff;
+}
+
+.year-gate-question {
+  position: absolute;
+  top: clamp(20px, 8vh, 72px);
+  left: 50%;
+  padding: 14px 30px 16px;
+  border-radius: 22px;
+  background: #ffffff;
+  color: #212529;
+  box-shadow: 0 12px 40px rgba(11, 16, 32, 0.35);
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.year-gate-question h2 {
+  margin: 0;
+  font-size: clamp(1.4rem, 3.2vw, 2.1rem);
+  letter-spacing: -0.01em;
+}
+
+.year-gate-question p {
+  margin: 4px 0 0;
+  color: #626b73;
+  font-size: 0.9rem;
+}
+
+/* The plane waits on the seam between the years, nose up, and turns toward whichever year is under the pointer. */
+.year-gate-plane {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin: -46px 0 0 -46px;
+  border: 1px solid #dee2e6;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #1c7ed6;
+  box-shadow: 0 10px 30px rgba(11, 16, 32, 0.35);
+  pointer-events: none;
+}
+
+.year-gate-plane .plane-icon {
+  width: 52px;
+  height: 52px;
+  transition: transform 0.3s ease-out;
+}
+
+.year-gate:has(.is-2013:hover, .is-2013:focus-visible) .year-gate-plane .plane-icon,
+.year-gate[data-departing="2013"] .year-gate-plane .plane-icon {
+  transform: rotate(-90deg);
+}
+
+.year-gate:has(.is-2026:hover, .is-2026:focus-visible) .year-gate-plane .plane-icon,
+.year-gate[data-departing="2026"] .year-gate-plane .plane-icon {
+  transform: rotate(90deg);
+}
+
+/* Departure: the plane flies into the chosen year while that year's half takes over the window.
+   The 0.55s here matches DEPART_MS in YearGate.tsx. */
+.year-gate[data-departing="2013"] .year-gate-choices {
+  grid-template-columns: 1fr 0fr;
+}
+
+.year-gate[data-departing="2026"] .year-gate-choices {
+  grid-template-columns: 0fr 1fr;
+}
+
+.year-gate[data-departing] .year-choice {
+  padding-inline: 0;
+}
+
+.year-gate[data-departing] .year-gate-question {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.year-gate[data-departing="2013"] .year-gate-plane {
+  animation: year-gate-depart-left 0.55s ease-in forwards;
+}
+
+.year-gate[data-departing="2026"] .year-gate-plane {
+  animation: year-gate-depart-right 0.55s ease-in forwards;
+}
+
+@keyframes year-gate-depart-left {
+  to {
+    transform: translateX(-65vw);
+  }
+}
+
+@keyframes year-gate-depart-right {
+  to {
+    transform: translateX(65vw);
+  }
+}
+
+@keyframes year-gate-hover {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .year-gate:not([data-departing]) .year-gate-plane {
+    animation: year-gate-hover 3s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year-gate-choices,
+  .year-choice > *,
+  .year-gate-plane .plane-icon {
+    transition: none;
+  }
+
+  .year-gate[data-departing] .year-gate-plane {
+    animation: none;
+  }
+}
+
+/* Narrow windows stack the years: 2013 on top, 2026 below, the plane turning up or down. */
+@media (max-width: 760px) {
+  .year-gate-choices,
+  .year-gate[data-departing] .year-gate-choices {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .year-choice {
+    padding: 24px;
+  }
+
+  .year-choice.is-2013 {
+    padding-top: 110px;
+  }
+
+  .year-gate:has(.is-2013:hover, .is-2013:focus-visible) .year-gate-plane .plane-icon,
+  .year-gate[data-departing="2013"] .year-gate-plane .plane-icon {
+    transform: rotate(0deg);
+  }
+
+  .year-gate:has(.is-2026:hover, .is-2026:focus-visible) .year-gate-plane .plane-icon,
+  .year-gate[data-departing="2026"] .year-gate-plane .plane-icon {
+    transform: rotate(180deg);
+  }
+
+  .year-gate[data-departing="2013"] .year-gate-plane {
+    animation-name: year-gate-depart-up;
+  }
+
+  .year-gate[data-departing="2026"] .year-gate-plane {
+    animation-name: year-gate-depart-down;
+  }
+}
+
+@keyframes year-gate-depart-up {
+  to {
+    transform: translateY(-65vh);
+  }
+}
+
+@keyframes year-gate-depart-down {
+  to {
+    transform: translateY(65vh);
+  }
+}
+
+/* The jump between years: revealFrom() in eraTransition.ts grows the new page out of the button, so the
+   browser's default cross-fade is switched off here. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ---------- 2026 ----------
+   Same markup and layout as 2013. This block swaps the tokens, then restyles what tokens alone cannot reach.
+   Every text and canvas color here was checked at 4.5:1 or better against the background it sits on. */
+:root[data-era="2026"] {
+  color-scheme: dark;
+  --ink: #e9edf8;
+  --muted: #9aa6c0;
+  --line: #26304a;
+  --panel: #141b30;
+  --accent: #7cb7ff;
+  --walking: #f1f5f9;
+  --out: #ff6b6b;
+  --seated: #4ade80;
+  --surface: #0b1020;
+  --field: #0f1528;
+  --on-dot: #0b1020;
+  --prose: #c8d0e3;
+  --note: #aab4cb;
+  /* The one decorative gradient, for the title, the selected tab and the main action. Dark text on it is at
+     least 5.8:1. Data marks stay one solid color (--accent): a gradient along a bar would look like a second
+     measure. */
+  --glow: linear-gradient(120deg, #8f7bff, #4cc3ff);
+  --raised: #1a2340;
+  --display-font: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* The pill tabs make the header a little taller than in 2013. */
+  --plane-chrome: 132px;
+  background:
+    radial-gradient(900px 480px at 88% -12%, rgba(143, 123, 255, 0.24), transparent 70%),
+    radial-gradient(700px 440px at -12% 35%, rgba(76, 195, 255, 0.12), transparent 70%),
+    var(--surface);
+  background-attachment: fixed;
+}
+
+:root[data-era="2026"] :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:root[data-era="2026"] h1 {
+  font-family: var(--display-font);
+  font-size: 1.45rem;
+  letter-spacing: -0.01em;
+  background: var(--glow);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-era="2026"] .top {
+  align-items: center;
+  row-gap: 10px;
+  margin-bottom: 18px;
+  border-bottom: 0;
+}
+
+:root[data-era="2026"] .title-row {
+  padding-bottom: 0;
+}
+
+/* Tabs become one pill-shaped switch. */
+:root[data-era="2026"] .tabs {
+  gap: 2px;
+  margin-bottom: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+:root[data-era="2026"] .tabs button {
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-family: var(--display-font);
+  color: var(--muted);
+}
+
+/* The :hover:not(:disabled) forms outrank the general 2026 button hover rule further down, which would
+   otherwise repaint a tab under the pointer as an ordinary button. */
+:root[data-era="2026"] .tabs button:hover:not(:disabled) {
+  background: none;
+  color: var(--ink);
+}
+
+:root[data-era="2026"] .tabs button[aria-selected="true"],
+:root[data-era="2026"] .tabs button[aria-selected="true"]:hover:not(:disabled) {
+  background: var(--glow);
+  color: var(--surface);
+}
+
+:root[data-era="2026"] button {
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--ink);
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    transform 0.12s;
+}
+
+:root[data-era="2026"] button:hover:not(:disabled) {
+  background: #222d52;
+}
+
+:root[data-era="2026"] button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+:root[data-era="2026"] button:disabled {
+  opacity: 0.5;
+}
+
+:root[data-era="2026"] button.primary {
+  padding-inline: 20px;
+  border-color: transparent;
+  background: var(--glow);
+  color: var(--surface);
+  font-family: var(--display-font);
+  font-weight: 700;
+}
+
+:root[data-era="2026"] button.primary:hover:not(:disabled) {
+  background: var(--glow);
+  filter: brightness(1.1);
+}
+
+:root[data-era="2026"] .link-button,
+:root[data-era="2026"] .link-button:hover:not(:disabled) {
+  border-radius: 0;
+  background: none;
+  color: var(--accent);
+}
+
+:root[data-era="2026"] .era-jump,
+:root[data-era="2026"] .era-jump:hover:not(:disabled) {
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+}
+
+:root[data-era="2026"] .era-jump:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+:root[data-era="2026"] select,
+:root[data-era="2026"] input[type="number"] {
+  border-radius: 10px;
+  color: var(--ink);
+}
+
+:root[data-era="2026"] input[type="checkbox"],
+:root[data-era="2026"] progress {
+  accent-color: var(--accent);
+}
+
+/* The settings column and the results become cards on the night sky. */
+:root[data-era="2026"] .controls,
+:root[data-era="2026"] .results {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+:root[data-era="2026"] .watch {
+  grid-template-columns: 340px 1fr;
+}
+
+:root[data-era="2026"] .many {
+  grid-template-columns: 320px 1fr;
+}
+
+:root[data-era="2026"] .method-list {
+  border-radius: 12px;
+  background: var(--field);
+}
+
+:root[data-era="2026"] .seat-map {
+  border-radius: 18px;
+  box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.7);
+}
+
+:root[data-era="2026"] .counters {
+  gap: 8px;
+}
+
+:root[data-era="2026"] .counters > div {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+}
+
+:root[data-era="2026"] .counters dd {
+  font-family: var(--display-font);
+  font-size: 1.2rem;
+}
+
+:root[data-era="2026"] .facts dd {
+  font-size: 1.6rem;
+}
+
+:root[data-era="2026"] tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+:root[data-era="2026"] .guide h2,
+:root[data-era="2026"] .guide h3 {
+  font-family: var(--display-font);
+}
+
+:root[data-era="2026"] .guide h2 {
+  font-size: 1.35rem;
+}
+
+/* The jump menu lets the page show through as it scrolls under. */
+:root[data-era="2026"] .guide-nav {
+  margin-inline: -12px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(11, 16, 32, 0.78);
+  backdrop-filter: blur(12px);
+}
+
+:root[data-era="2026"] .guide-card,
+:root[data-era="2026"] .guide-poster img {
+  border-radius: 14px;
+}
+
+:root[data-era="2026"] .guide-steps li::before {
+  background: var(--glow);
+}
+
+:root[data-era="2026"] .guide-callout {
+  border-radius: 0 14px 14px 0;
+}
+
+:root[data-era="2026"] .is-recommended .tag {
+  border-color: transparent;
+  background: var(--glow);
+  color: var(--surface);
+}
+
+/* The passenger picker: its hint sits close under the select it explains. */
+.scenario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.scenario .tag {
+  margin-left: 4px;
+}
+
+/* A results table with the "Vs typical" column: numbers stay on one line and the bar gives up some width. */
+.with-change th,
+.with-change td:nth-child(n + 3) {
+  white-space: nowrap;
+}
+
+.with-change .bar-cell {
+  width: 18%;
+}
+
+@media (max-width: 760px) {
+  /* Six columns do not fit a phone: the bar repeats the Average column, so it goes, and headers may wrap. */
+  .with-change .bar-cell,
+  .with-change th:last-child {
+    display: none;
+  }
+
+  .with-change th {
+    white-space: normal;
+  }
+
+  .with-change th,
+  .with-change td {
+    padding-inline: 5px;
+  }
+}
+
+@keyframes panel-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-era="2026"] [role="tabpanel"]:not([hidden]) {
+    animation: panel-rise 0.3s ease-out;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Repeats the shared narrow-screen rule: the 2026 two-column rules above are more specific and would win. */
+  :root[data-era="2026"] .watch,
+  :root[data-era="2026"] .many {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

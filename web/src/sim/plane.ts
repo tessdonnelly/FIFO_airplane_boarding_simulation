@@ -1,16 +1,8 @@
+import { A320, type Cabin, firstClassSeats, NUM_COLS, seatCount, SEATS_PER_ROW } from "./cabin";
 import { AISLE_COL, Passenger } from "./passenger";
 import { Position } from "./position";
 import type { Rng } from "./rng";
 import { at } from "./util";
-
-export const NUM_ROWS = 26;
-export const NUM_COLS = 7;
-export const SEATS_PER_ROW = 6;
-export const NUM_SEATS = 150;
-export const NUM_FIRST_CLASS = 12;
-export const FIRST_ECONOMY_ROW = 3;
-const BAG_CAPACITY = 75;
-const BAGS_MILESTONE_SLOWER = 50;
 
 /** Cumulative thresholds out of 1000 for travel-group sizes 1 to 6. */
 export type GroupMix = readonly number[];
@@ -46,13 +38,19 @@ export class Plane {
   private numBagsTotal = 0;
   private seatedCount = 0;
   private readonly rng: Rng;
+  private readonly cabin: Cabin;
+  private readonly numSeats: number;
+  private readonly numFirstClass: number;
 
-  constructor(passengers: Passenger[], rng: Rng) {
+  constructor(passengers: Passenger[], rng: Rng, cabin: Cabin = A320) {
     this.passengers = passengers;
     this.rng = rng;
+    this.cabin = cabin;
+    this.numSeats = seatCount(cabin);
+    this.numFirstClass = firstClassSeats(cabin);
     // Array.from builds a distinct Position per cell; new Array(n).fill(new Position())
     // would put the same object in every slot.
-    this.positions = Array.from({ length: NUM_ROWS }, () =>
+    this.positions = Array.from({ length: cabin.rows }, () =>
       Array.from({ length: NUM_COLS }, () => new Position()),
     );
   }
@@ -75,19 +73,20 @@ export class Plane {
 
   /** Seats travel groups together and reorders the queue so each group boards as one block. */
   arrangeGroups(mix: GroupMix = DEFAULT_GROUP_MIX): void {
-    const economyCount = NUM_SEATS - NUM_FIRST_CLASS;
+    const { numSeats, numFirstClass } = this;
+    const economyCount = numSeats - numFirstClass;
 
     // Economy passengers laid out in seat order, with the aisle column removed.
-    const seatGrid: (Passenger | null)[][] = Array.from({ length: NUM_ROWS }, () =>
+    const seatGrid: (Passenger | null)[][] = Array.from({ length: this.cabin.rows }, () =>
       Array<Passenger | null>(SEATS_PER_ROW).fill(null),
     );
-    for (let i = NUM_FIRST_CLASS; i < NUM_SEATS; i++) {
+    for (let i = numFirstClass; i < numSeats; i++) {
       const pass = at(this.passengers, i);
       const col = pass.seatCol > AISLE_COL ? pass.seatCol - 1 : pass.seatCol;
       at(seatGrid, pass.seatRow)[col] = pass;
     }
     const bySeat: Passenger[] = [];
-    for (let row = FIRST_ECONOMY_ROW; row < NUM_ROWS; row++) {
+    for (let row = this.cabin.firstClassRows; row < this.cabin.rows; row++) {
       for (let col = 0; col < SEATS_PER_ROW; col++) {
         const pass = at(at(seatGrid, row), col);
         if (pass === null) throw new Error(`no passenger for economy seat ${row},${col}`);
@@ -121,12 +120,12 @@ export class Plane {
 
     // A group boards at the queue position of whichever member comes first.
     const queue: Passenger[] = [];
-    for (let i = 0; i < NUM_FIRST_CLASS; i++) {
+    for (let i = 0; i < numFirstClass; i++) {
       const pass = at(this.passengers, i);
       pass.groupSize = 1;
       queue.push(pass);
     }
-    for (let i = NUM_FIRST_CLASS; queue.length < NUM_SEATS; i++) {
+    for (let i = numFirstClass; queue.length < numSeats; i++) {
       const current = at(this.passengers, i);
       if (!current.grouped && current.group !== null) {
         for (const member of current.group) {
@@ -162,7 +161,7 @@ export class Plane {
     // Pre-boarding gate check: 4 to 10 random passengers lose their carry-on.
     const checked = this.rng.nextInt(7) + 3;
     for (let y = 0; y <= checked; y++) {
-      const pass = at(this.passengers, this.rng.nextInt(NUM_SEATS));
+      const pass = at(this.passengers, this.rng.nextInt(this.numSeats));
       pass.bag = false;
       pass.bagWait = 0;
     }
@@ -180,7 +179,7 @@ export class Plane {
   /** Advances the plane one tick. Rows update back to front, in place, so a cell freed this tick can be used this tick. */
   iterate(): void {
     if (!this.boarded) {
-      for (let row = NUM_ROWS - 1; row >= 0; row--) {
+      for (let row = this.cabin.rows - 1; row >= 0; row--) {
         // Passengers already shuffling into a seat row.
         for (let col = 1; col < AISLE_COL; col++) this.stepRowWalker(row, col);
         for (let col = 5; col > AISLE_COL; col--) this.stepRowWalker(row, col);
@@ -325,7 +324,7 @@ export class Plane {
     const pass = at(this.passengers, this.numBoarded);
     // faithful to 2013: counts a bag every time a bag carrier is looked at, including while blocked by full bins.
     if (pass.bag) this.numBagsTotal++;
-    if (this.numBagsTotal < BAG_CAPACITY || !pass.bag) {
+    if (this.numBagsTotal < this.cabin.bagCapacity || !pass.bag) {
       this.numBoarded++;
       pass.board();
       this.place(pass, 0, AISLE_COL);
@@ -335,13 +334,13 @@ export class Plane {
       pass.bagWait--;
     }
 
-    // Overhead bins fill up: stowing gets slower at 50 bags and eases just before they are full.
+    // Overhead bins fill up: stowing gets slower part way (50 bags on the A320) and eases just before they are full.
     // faithful to 2013: runs on every call, so each adjustment can apply many times while the count stays put.
-    if (this.numBagsTotal === BAGS_MILESTONE_SLOWER) {
-      for (let x = this.numBoarded; x < NUM_SEATS; x++) at(this.passengers, x).bagWait += 5;
+    if (this.numBagsTotal === this.cabin.bagsSlowerAt) {
+      for (let x = this.numBoarded; x < this.numSeats; x++) at(this.passengers, x).bagWait += 5;
     }
-    if (this.numBagsTotal === BAG_CAPACITY - 1) {
-      for (let x = this.numBoarded; x < NUM_SEATS; x++) {
+    if (this.numBagsTotal === this.cabin.bagCapacity - 1) {
+      for (let x = this.numBoarded; x < this.numSeats; x++) {
         const waiting = at(this.passengers, x);
         waiting.bagWait = Math.max(0, waiting.bagWait - 5);
       }

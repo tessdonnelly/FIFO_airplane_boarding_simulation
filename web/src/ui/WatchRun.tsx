@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { NUM_SEATS, type Plane } from "../sim/plane";
+import { A320, type Cabin, seatCount } from "../sim/cabin";
+import type { Plane } from "../sim/plane";
 import { clampSeed, MAX_SEED } from "../sim/rng";
 import { createPlane, snapshot, type PlaneSnapshot } from "../sim/run";
+import { findScenario, type ScenarioId, TYPICAL_SCENARIO } from "../sim/scenarios";
 import { getStrategy, STRATEGY_GROUPS } from "../sim/strategies";
+import { useEra } from "./era";
 import { OrderLegend, OrderMap } from "./OrderMap";
+import { PlanePicker } from "./PlanePicker";
+import { ScenarioPicker } from "./ScenarioPicker";
 import { SeatMap } from "./SeatMap";
 
 /** The 2013 applets ticked every 500, 200, 50 or 10 ms; these are those speeds and a faster one. */
@@ -37,6 +42,15 @@ export function WatchRun() {
   const [view, setView] = useState<PlaneSnapshot | null>(null);
   const [done, setDone] = useState(false);
 
+  const [scenarioId, setScenarioId] = useState<ScenarioId>("typical");
+  const [pickedCabin, setPickedCabin] = useState<Cabin>(A320);
+  const era = useEra();
+  // The pickers exist only in 2026, so 2013 always runs the plane and flight the 2013 team ran, whatever was
+  // picked there.
+  const scenario = (era === "2026" ? findScenario(scenarioId) : undefined) ?? TYPICAL_SCENARIO;
+  const cabin = era === "2026" ? pickedCabin : A320;
+  const seats = seatCount(cabin);
+
   const planeRef = useRef<Plane | null>(null);
   const ticksPerSecond = SPEEDS[speedIndex]?.ticksPerSecond ?? 50;
 
@@ -45,13 +59,15 @@ export function WatchRun() {
     setDone(plane.isBoarded());
   }, []);
 
-  // A new strategy or seed starts a fresh plane from the first tick.
-  useEffect(() => {
-    const plane = createPlane({ strategyId, seed });
+  const startOver = useCallback(() => {
+    const plane = createPlane({ strategyId, seed, cabin, ...scenario.options });
     planeRef.current = plane;
     setPlaying(false);
     publish(plane);
-  }, [strategyId, seed, publish]);
+  }, [strategyId, seed, scenario, cabin, publish]);
+
+  // A new strategy, seed, scenario or plane starts a fresh plane from the first tick.
+  useEffect(startOver, [startOver]);
 
   useEffect(() => {
     if (!playing) return;
@@ -86,13 +102,6 @@ export function WatchRun() {
     publish(plane);
   };
 
-  const restart = () => {
-    const plane = createPlane({ strategyId, seed });
-    planeRef.current = plane;
-    setPlaying(false);
-    publish(plane);
-  };
-
   const strategyLabel = getStrategy(strategyId).label;
 
   return (
@@ -103,13 +112,13 @@ export function WatchRun() {
           <div>
             <dt>Boarded</dt>
             <dd>
-              {view?.boarded ?? 0} / {NUM_SEATS}
+              {view?.boarded ?? 0} / {seats}
             </dd>
           </div>
           <div>
             <dt>Seated</dt>
             <dd>
-              {view?.seated ?? 0} / {NUM_SEATS}
+              {view?.seated ?? 0} / {seats}
             </dd>
           </div>
           <div>
@@ -122,16 +131,23 @@ export function WatchRun() {
         </p>
 
         <div className="buttons">
-          <button type="button" onClick={() => setPlaying((p) => !p)} disabled={done}>
+          <button type="button" className="primary" onClick={() => setPlaying((p) => !p)} disabled={done}>
             {playing ? "Pause" : "Play"}
           </button>
           <button type="button" onClick={step} disabled={playing || done}>
             Step
           </button>
-          <button type="button" onClick={restart}>
+          <button type="button" onClick={startOver}>
             Restart
           </button>
         </div>
+
+        {era === "2026" ? (
+          <>
+            <PlanePicker value={pickedCabin} onChange={setPickedCabin} />
+            <ScenarioPicker value={scenarioId} onChange={setScenarioId} />
+          </>
+        ) : null}
 
         <label>
           Boarding method
@@ -199,7 +215,7 @@ export function WatchRun() {
 
         <div>
           <div className="legend-title">Boarding plan</div>
-          <OrderLegend strategyId={strategyId} />
+          <OrderLegend cabin={cabin} strategyId={strategyId} />
         </div>
       </div>
 
@@ -207,11 +223,11 @@ export function WatchRun() {
         <div className="maps">
           <figure>
             <figcaption>Boarding</figcaption>
-            <SeatMap snapshot={view} />
+            <SeatMap cabin={cabin} snapshot={view} />
           </figure>
           <figure>
             <figcaption title={strategyLabel}>Boarding plan: {strategyLabel}</figcaption>
-            <OrderMap strategyId={strategyId} snapshot={view} />
+            <OrderMap cabin={cabin} strategyId={strategyId} snapshot={view} />
           </figure>
         </div>
       ) : null}

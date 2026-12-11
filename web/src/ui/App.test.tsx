@@ -13,6 +13,14 @@ describe("App", () => {
     for (const strategy of STRATEGIES) expect(html).toContain(strategy.label);
   });
 
+  it("asks what year it is, and holds the page inert, when the address names no year", () => {
+    const html = renderToString(<App />);
+    expect(html).toContain("What year is it?");
+    expect(html).toContain("Board 2013");
+    expect(html).toContain("Board 2026");
+    expect(html).toMatch(/<main class="app" inert=""/);
+  });
+
   it("links each tab to its own panel", () => {
     const html = renderToString(<App />);
     for (const id of ["watch", "many", "about"]) {

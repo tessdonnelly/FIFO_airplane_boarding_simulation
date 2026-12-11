@@ -1,3 +1,5 @@
+import { useCanvasPalette } from "./era";
+
 interface AboutProps {
   onOpenTab: (tab: "watch" | "many") => void;
 }
@@ -46,6 +48,8 @@ const REPORT_RESULTS: readonly ReportResult[] = [
 const SLOWEST_MINUTES = Math.max(...REPORT_RESULTS.map((r) => r.minutes));
 
 export function About({ onOpenTab }: AboutProps) {
+  const palette = useCanvasPalette();
+
   return (
     <article className="guide">
       <nav className="guide-nav" aria-label="On this page">
@@ -195,7 +199,7 @@ export function About({ onOpenTab }: AboutProps) {
               Aisle movement
             </h3>
             <p>
-              The time it takes to walk forward, and the queue of black dots that forms when someone ahead is not
+              The time it takes to walk forward, and the queue of {palette.walkingName} dots that forms when someone ahead is not
               moving.
             </p>
           </div>
@@ -205,7 +209,7 @@ export function About({ onOpenTab }: AboutProps) {
               Loading luggage
             </h3>
             <p>
-              A passenger stopped to stow a bag, drawn with a white center, blocks everyone behind them from
+              A passenger stopped to stow a bag, drawn with a {palette.bagName} center, blocks everyone behind them from
               reaching their rows.
             </p>
           </div>

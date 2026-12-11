@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { boardingPlan, FIRST_CLASS_PLAN_GROUP } from "./boardingPlan";
-import { NUM_SEATS } from "./plane";
+import { A320, seatCount } from "./cabin";
 import { STRATEGIES } from "./strategies";
+
+const NUM_SEATS = seatCount(A320);
 
 describe("boardingPlan", () => {
   it.each(STRATEGIES.map((s) => s.id))("strategy %i assigns every seat to exactly one group", (id) => {

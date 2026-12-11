@@ -1,7 +1,8 @@
+import { A320, type Cabin, firstClassSeats, NUM_COLS, seatCount } from "./cabin";
 import { Passenger } from "./passenger";
-import { NUM_COLS, NUM_FIRST_CLASS, NUM_SEATS } from "./plane";
 import type { Rng } from "./rng";
-import { FIRST_CLASS_GROUP, getStrategy, type SeatGroup } from "./strategies";
+import type { SeatGroup } from "./strategies";
+import { firstClassGroup, strategyFor } from "./strategyRules";
 import { at } from "./util";
 
 /** [value, cumulative threshold]: the first threshold the roll falls below wins; no match gives 0. */
@@ -23,25 +24,27 @@ const MILITARY_COUNT: Table = [
  * The boarding queue for one flight: first class, then the strategy's groups,
  * then priority, disabled and military passengers moved to the front.
  */
-export function buildBoardingQueue(strategyId: number, rng: Rng): Passenger[] {
-  let queue = buildStrategyQueue(strategyId, rng);
+export function buildBoardingQueue(strategyId: number, rng: Rng, cabin: Cabin = A320): Passenger[] {
+  let queue = buildStrategyQueue(strategyId, rng, cabin);
+  const firstClass = firstClassSeats(cabin);
+  const seats = seatCount(cabin);
 
   // faithful to 2013: the roll runs 0..1000 but the top threshold is 1000, so a roll of exactly 1000
   // matches nothing and the count stays 0 (priority and military only; disabled rolls 0..999).
   const priority = lookup(rng.nextInt(1001), PRIORITY_COUNT);
-  queue = pullToFront(queue, NUM_FIRST_CLASS, priority, rng);
+  queue = pullToFront(queue, firstClass, priority, seats, rng);
   const disabled = lookup(rng.nextInt(1000), DISABLED_COUNT);
-  queue = pullToFront(queue, NUM_FIRST_CLASS + priority, disabled, rng);
+  queue = pullToFront(queue, firstClass + priority, disabled, seats, rng);
   const military = lookup(rng.nextInt(1001), MILITARY_COUNT);
-  queue = pullToFront(queue, NUM_FIRST_CLASS + priority + disabled, military, rng);
+  queue = pullToFront(queue, firstClass + priority + disabled, military, seats, rng);
   return queue;
 }
 
 /** First class followed by the strategy's own order, before any passenger is pulled forward. */
-export function buildStrategyQueue(strategyId: number, rng: Rng): Passenger[] {
+export function buildStrategyQueue(strategyId: number, rng: Rng, cabin: Cabin = A320): Passenger[] {
   const queue: Passenger[] = [];
-  fillGroup(queue, FIRST_CLASS_GROUP, rng);
-  for (const group of getStrategy(strategyId).groups) fillGroup(queue, group, rng);
+  fillGroup(queue, firstClassGroup(cabin), rng);
+  for (const group of strategyFor(cabin, strategyId).groups) fillGroup(queue, group, rng);
   return queue;
 }
 
@@ -62,12 +65,12 @@ function fillGroup(queue: Passenger[], group: SeatGroup, rng: Rng): void {
   }
 }
 
-/** Moves `count` randomly chosen passengers up to just behind the first `fixed` queue slots. */
-function pullToFront(queue: Passenger[], fixed: number, count: number, rng: Rng): Passenger[] {
+/** Moves `count` randomly chosen passengers up to just behind the first `fixed` slots of a `seats`-long queue. */
+function pullToFront(queue: Passenger[], fixed: number, count: number, seats: number, rng: Rng): Passenger[] {
   const remaining: (Passenger | null)[] = [...queue];
   const result = queue.slice(0, fixed);
   for (let pulled = 0; pulled < count; ) {
-    const index = rng.nextInt(NUM_SEATS - fixed) + fixed;
+    const index = rng.nextInt(seats - fixed) + fixed;
     const chosen = remaining[index];
     if (chosen) {
       result.push(chosen);
@@ -75,7 +78,7 @@ function pullToFront(queue: Passenger[], fixed: number, count: number, rng: Rng)
       pulled++;
     }
   }
-  for (let index = fixed; index < NUM_SEATS; index++) {
+  for (let index = fixed; index < seats; index++) {
     const rest = remaining[index];
     if (rest) result.push(rest);
   }

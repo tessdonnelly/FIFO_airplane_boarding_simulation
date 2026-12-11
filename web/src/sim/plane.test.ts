@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { buildBoardingQueue } from "./boardingQueue";
-import { Plane, NUM_FIRST_CLASS, NUM_SEATS } from "./plane";
+import { A320, firstClassSeats, seatCount } from "./cabin";
+import { Plane } from "./plane";
 import { createRng } from "./rng";
 import { createPlane, runOnce } from "./run";
 import { STRATEGIES } from "./strategies";
+
+const NUM_SEATS = seatCount(A320);
+const NUM_FIRST_CLASS = firstClassSeats(A320);
 
 const ids = STRATEGIES.map((s) => s.id);
 
